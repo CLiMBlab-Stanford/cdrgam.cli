@@ -2,6 +2,8 @@ library(cdrgam.cli)
 library(cdrgam)
 
 internal <- function(name) getFromNamespace(name, 'cdrgam.cli')
+# Job-state lookups use only the fake Slurm tools each test installs.
+options(cdrgam.cli.scontrol='')
 
 temporary_parent <- tempfile('cdrgam-cli-viz-test-')
 dir.create(temporary_parent)
@@ -790,10 +792,22 @@ if (.Platform$OS.type == 'unix') {
     expired_squeue <- fake_tool('squeue', c(
         'echo "slurm_load_jobs error: Invalid job id specified" >&2', 'exit 1'
     ))
+    unreachable_squeue <- fake_tool('squeue-unreachable', c(
+        'echo "slurm_load_jobs error: Socket timed out" >&2', 'exit 1'
+    ))
     job_alive <- internal('.cdrgam_cli_viz_job_alive')
     local({
         old <- options(
             cdrgam.cli.squeue=expired_squeue,
+            cdrgam.cli.sacct=fake_tool('sacct-stale', 'echo "42|RUNNING"')
+        )
+        on.exit(options(old))
+        # A job the controller has purged has ended.
+        stopifnot(!job_alive('42'))
+    })
+    local({
+        old <- options(
+            cdrgam.cli.squeue=unreachable_squeue,
             cdrgam.cli.sacct=fake_tool('sacct', 'echo "42|TIMEOUT"')
         )
         on.exit(options(old))

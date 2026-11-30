@@ -116,7 +116,13 @@
     result <- .cdrgam_cli_process_run(
         squeue, arguments, timeout=2000, cleanup_tree=TRUE
     )
-    if (is.null(result) || !identical(result$status, 0L) || isTRUE(result$timeout)) {
+    if (is.null(result) || isTRUE(result$timeout)) return(NULL)
+    # The controller holds every pending and running job, so a job it does not
+    # know has ended, even when accounting cannot say how.
+    if (!identical(result$status, 0L)) {
+        if (grepl('Invalid job id', result$stderr, fixed=TRUE)) {
+            return(stats::setNames(rep(FALSE, length(job_ids)), job_ids))
+        }
         return(NULL)
     }
     active <- trimws(strsplit(result$stdout, '\n', fixed=TRUE)[[1L]])
@@ -125,10 +131,24 @@
 }
 
 # Returns the final Slurm state of each job, such as "OUT_OF_MEMORY", with NA
-# for jobs that accounting does not report. NULL means sacct is unavailable.
+# for jobs that neither accounting nor the controller reports. NULL means
+# neither sacct nor scontrol can answer. The controller keeps recently
+# finished jobs, so it answers while the accounting database is unavailable.
 .cdrgam_cli_slurm_exit_states <- function(job_ids) {
     job_ids <- unique(as.character(job_ids))
     if (!length(job_ids)) return(stats::setNames(character(), character()))
+    states <- .cdrgam_cli_sacct_states(job_ids)
+    missing <- if (is.null(states)) job_ids else names(states)[is.na(states)]
+    controller <- if (length(missing)) .cdrgam_cli_scontrol_states(missing)
+    if (is.null(states) && is.null(controller)) return(NULL)
+    if (is.null(states)) {
+        states <- stats::setNames(rep(NA_character_, length(job_ids)), job_ids)
+    }
+    if (length(controller)) states[names(controller)] <- controller
+    states
+}
+
+.cdrgam_cli_sacct_states <- function(job_ids) {
     sacct <- getOption('cdrgam.cli.sacct', Sys.which('sacct'))
     if (!length(sacct) || !nzchar(sacct)) return(NULL)
     result <- .cdrgam_cli_process_run(
@@ -146,6 +166,25 @@
         if (length(fields) < 2L || !(fields[[1L]] %in% job_ids)) next
         # Cancellations are reported as "CANCELLED by <uid>".
         states[[fields[[1L]]]] <- strsplit(fields[[2L]], ' ', fixed=TRUE)[[1L]][[1L]]
+    }
+    states
+}
+
+# Returns the states of the jobs the Slurm controller still holds, or NULL
+# when scontrol is unavailable. Jobs it no longer holds are omitted.
+.cdrgam_cli_scontrol_states <- function(job_ids) {
+    scontrol <- getOption('cdrgam.cli.scontrol', Sys.which('scontrol'))
+    if (!length(scontrol) || !nzchar(scontrol)) return(NULL)
+    states <- character()
+    for (job_id in job_ids) {
+        result <- .cdrgam_cli_process_run(
+            scontrol, c('-o', 'show', 'job', job_id),
+            timeout=5000, cleanup_tree=TRUE
+        )
+        if (is.null(result) || isTRUE(result$timeout)) return(NULL)
+        if (!identical(result$status, 0L)) next
+        state <- regmatches(result$stdout, regexpr('JobState=[A-Z_]+', result$stdout))
+        if (length(state)) states[[job_id]] <- sub('JobState=', '', state, fixed=TRUE)
     }
     states
 }

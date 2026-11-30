@@ -64,6 +64,8 @@ checkout <- root
 options(cdrgam.cli.root=root)
 
 internal <- function(name) getFromNamespace(name, 'cdrgam.cli')
+# Job-state lookups use only the fake Slurm tools each test installs.
+options(cdrgam.cli.scontrol='')
 same_path <- function(left, right) {
     identical(
         internal('.cdrgam_cli_normalize_path')(left, must_work=FALSE),
@@ -301,20 +303,29 @@ if (.Platform$OS.type != 'windows') local({
     ended <- internal('.cdrgam_cli_attempt_active')(live_attempt)
     options(cdrgam.cli.squeue=fake_squeue('echo 424242'))
     listed <- internal('.cdrgam_cli_attempt_active')(live_attempt)
-    # squeue fails for a job it has purged; accounting then decides.
+    # squeue rejects a job the controller has purged, so the job has ended
+    # whatever accounting says.
     options(
         cdrgam.cli.squeue=fake_squeue(c(
             'echo "slurm_load_jobs error: Invalid job id specified" >&2',
             'exit 1'
         )),
-        cdrgam.cli.sacct=fake_squeue('echo "424242|OUT_OF_MEMORY"')
+        cdrgam.cli.sacct=fake_squeue('echo "424242|RUNNING"')
     )
     purged <- internal('.cdrgam_cli_attempt_active')(live_attempt)
+    # When squeue cannot answer at all, accounting decides.
+    options(
+        cdrgam.cli.squeue=fake_squeue(c(
+            'echo "slurm_load_jobs error: Socket timed out" >&2', 'exit 1'
+        )),
+        cdrgam.cli.sacct=fake_squeue('echo "424242|OUT_OF_MEMORY"')
+    )
+    accounted_ended <- internal('.cdrgam_cli_attempt_active')(live_attempt)
     options(cdrgam.cli.sacct=fake_squeue('echo "424242|RUNNING"'))
     accounted_running <- internal('.cdrgam_cli_attempt_active')(live_attempt)
     options(cdrgam.cli.sacct=fake_squeue('exit 0'))
     unknown <- internal('.cdrgam_cli_attempt_active')(live_attempt)
-    stopifnot(!ended, listed, !purged, accounted_running, unknown)
+    stopifnot(!ended, listed, !purged, !accounted_ended, accounted_running, unknown)
 })
 process_result <- internal('.cdrgam_cli_process_run')(
     file.path(R.home('bin'), 'Rscript'),
@@ -2590,6 +2601,25 @@ stopifnot(identical(
     unname(internal('.cdrgam_cli_slurm_exit_states')('101')), 'CANCELLED'
 ))
 unlink(fake_sacct_state)
+# Without accounting, the controller's record of a recent job decides.
+fake_scontrol <- file.path(temporary_parent, 'fake-scontrol')
+writeLines(c(
+    '#!/bin/sh',
+    'if [ "$4" = 101 ]; then',
+    '  echo "JobId=101 JobName=w JobState=OUT_OF_MEMORY Reason=OutOfMemory"; exit 0',
+    'fi',
+    'echo "slurm_load_jobs error: Invalid job id specified" >&2',
+    'exit 1'
+), fake_scontrol)
+Sys.chmod(fake_scontrol, mode='0755')
+local({
+    previous <- options(cdrgam.cli.sacct='', cdrgam.cli.scontrol=fake_scontrol)
+    on.exit(options(previous))
+    controller_states <- internal('.cdrgam_cli_slurm_exit_states')(c('101', '102'))
+    stopifnot(identical(controller_states, c('101'='OUT_OF_MEMORY', '102'=NA)))
+    options(cdrgam.cli.scontrol='')
+    stopifnot(is.null(internal('.cdrgam_cli_slurm_exit_states')('101')))
+})
 # Start times survive YAML and still identify the live process; values that
 # earlier versions rounded to 8 significant digits remain recognized.
 process_started <- internal('.cdrgam_cli_process_started')()

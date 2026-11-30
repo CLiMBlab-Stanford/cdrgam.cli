@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">cdrgam.cli</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.5.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.5.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,6 +32,12 @@
       <small>Source: <a href="https://github.com/CLiMBlab-Stanford/cdrgam.cli/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.5.2" id="cdrgamcli-052">cdrgam.cli 0.5.2<a class="anchor" aria-label="anchor" href="#cdrgamcli-052"></a></h2>
+<ul><li><p>A worker that crashes no longer leaves its work item blocked. When <code>squeue</code> no longer knows a worker’s job, the job is treated as ended, so the next worker can claim the item instead of waiting for it indefinitely.</p></li>
+<li><p>When Slurm accounting is unavailable, a worker’s final state, such as running out of memory, is read from the Slurm controller, which keeps recently finished jobs. The work item then fails at once with that reason instead of after repeated attempts.</p></li>
+<li><p>Requires cdrgam 0.5.1, whose fit summaries leave a random-effect test uncomputed, with its reason, when it needs more memory than is available. A fit artifact is complete either way, so running it again with more memory does not recompute those tests; test definitions (<code>-t</code>) that hit the same limit fail and are retried.</p></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.5.1" id="cdrgamcli-051">cdrgam.cli 0.5.1<a class="anchor" aria-label="anchor" href="#cdrgamcli-051"></a></h2>
 <ul><li>

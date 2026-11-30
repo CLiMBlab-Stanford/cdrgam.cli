@@ -1,5 +1,23 @@
 # Changelog
 
+## cdrgam.cli 0.5.2
+
+- A worker that crashes no longer leaves its work item blocked. When
+  `squeue` no longer knows a worker’s job, the job is treated as ended,
+  so the next worker can claim the item instead of waiting for it
+  indefinitely.
+
+- When Slurm accounting is unavailable, a worker’s final state, such as
+  running out of memory, is read from the Slurm controller, which keeps
+  recently finished jobs. The work item then fails at once with that
+  reason instead of after repeated attempts.
+
+- Requires cdrgam 0.5.1, whose fit summaries leave a random-effect test
+  uncomputed, with its reason, when it needs more memory than is
+  available. A fit artifact is complete either way, so running it again
+  with more memory does not recompute those tests; test definitions
+  (`-t`) that hit the same limit fail and are retried.
+
 ## cdrgam.cli 0.5.1
 
 - `cdrgam methods` no longer fails on fits that use the sparse or block

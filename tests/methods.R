@@ -157,6 +157,16 @@ writeLines(c(
     '@article{pair, author = {Shain, Cory and Schuler, William}, title = {Pair.},',
     '  journal = {Cognition}, year = {2021}}'
 ), bib_path)
+# Every shipped reference carries a DOI, the key of the database record it
+# was copied from (WRITING_POLICY.md).
+shipped <- internal('.cdrgam_cli_methods_read_bibliography')(
+    system.file('methods', 'references.bib', package='cdrgam.cli')
+)
+missing_doi <- names(shipped)[!vapply(shipped, function(entry) {
+    is.character(entry$doi) && grepl('^10[.][0-9]{4,9}/[^[:space:]]+$', entry$doi)
+}, logical(1))]
+if (length(missing_doi)) stop('References without a valid DOI: ',
+    paste(missing_doi, collapse=', '))
 bibliography <- internal('.cdrgam_cli_methods_read_bibliography')(bib_path)
 cited <- internal('.cdrgam_cli_methods_cited_references')(
     bibliography, c('pair', 'trio', 'wood2013a', 'wood2013b')

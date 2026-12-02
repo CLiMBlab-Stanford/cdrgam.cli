@@ -10,7 +10,7 @@ The datasets differed in their response filters and preprocessing; the values fo
 
 ### Model framework
 
-Responses were analyzed with CDR-GAM, an unpublished extension of continuous-time deconvolutional regression (Shain & Schuler, 2021) that estimates its components as generalized additive models, implemented in the cdrgam package. Each impulse response function (IRF) term contributes, at each response, the sum over preceding impulses within its lag window of a smooth function of the lag between impulse and response. When a predictor enters an IRF linearly, that function is scaled by the predictor's value at the impulse. Smooth functions were represented by penalized regression splines (Wood, 2017). This report describes 4 models. Model formulas are given verbatim in supplementary_models.tsv.
+Responses were analyzed with CDR-GAM, an unpublished extension of continuous-time deconvolutional regression (Shain & Schuler, 2021) that estimates its components as generalized additive models, implemented in the cdrgam package. Each impulse response function (IRF) term contributes, at each response, the sum over preceding impulses within its lag window of a smooth function of the lag between impulse and response. When a predictor enters an IRF linearly, that function is scaled by the predictor's value at the impulse. Smooth functions were represented by penalized regression splines (Wood, 2017). This report describes 4 models. The model formulas are given verbatim below.
 
 The models differed in their estimation software and lag basis; the values for each model are listed in supplementary_models.tsv.
 
@@ -25,6 +25,32 @@ Continuous predictors and lag coordinates were divided by their standard deviati
 ### Estimation
 
 The response was modeled with a Gaussian distribution and an identity link. Smoothing parameters were selected by restricted maximum likelihood (Wood, 2011).
+
+### Model formulas
+
+kinds-project/a:
+
+```
+response ~ irf(x)
+```
+
+kinds-project/b:
+
+```
+response ~ irf(x)
+```
+
+methods-project/main:
+
+```
+response ~ irf(x)
+```
+
+methods-project/other:
+
+```
+response ~ irf(x)
+```
 
 ## Predictions
 
@@ -50,7 +76,7 @@ Intervals have 90% coverage. Coefficient covariances were corrected for smoothin
 
 Figures of fitted effects show 90% simultaneous intervals, computed from coefficient covariances corrected for smoothing-parameter uncertainty (Wood et al., 2016). A simultaneous interval uses, as its critical value, the corresponding quantile of the maximum absolute standardized deviation over the evaluation points of its curve, estimated from draws from the Gaussian approximation to the coefficient posterior. Default plot booklets of fitted models were produced with cdrgam.
 
-Analyses used R and the cdrgam and cdrgam.cli packages; their versions are listed in supplementary_software.tsv.
+Analyses used R VERSION and the R packages cdrgam VERSION, cdrgam.cli VERSION, and mgcv VERSION.
 
 ## References
 

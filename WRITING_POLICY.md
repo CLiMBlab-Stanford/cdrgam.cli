@@ -16,3 +16,13 @@ terminology, and explanations that merely restate syntax. Check every
 technical claim against the implementation. Keep AI disclosure in
 `AI_PROVENANCE.md` and publication metadata rather than ordinary
 technical documentation.
+
+Never write a bibliographic reference from memory. Retrieve every entry
+added to `inst/methods/references.bib`, and every reference given in
+documentation, methods templates, docstrings, or comments, from a
+bibliographic database such as Crossref, PubMed, or the publisher’s DOI
+record during the same task. Copy authors, year, title, venue, volume,
+pages, and DOI from the retrieved record and include the DOI when one
+exists. If no record can be retrieved, do not add the reference; report
+it to the maintainer instead. Cite a work only for a claim that its
+retrieved abstract or text supports.

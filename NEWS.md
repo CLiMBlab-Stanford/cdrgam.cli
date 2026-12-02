@@ -1,3 +1,13 @@
+# cdrgam.cli 0.5.4
+
+- Methods reports cite Wood (2017, *Statistics and Computing*) for the
+  B-spline basis `bs`, which they previously attributed to Wood (2017),
+  *Generalized Additive Models*, and, with cdrgam 0.5.2, Wood (2026,
+  *Statistical Science*) for neighbourhood cross-validation. A test checks
+  that every key a report can cite is in the shipped bibliography.
+
+- Requires cdrgam 0.5.2.
+
 # cdrgam.cli 0.5.3
 
 - `cdrgam methods` writes each report to a directory under

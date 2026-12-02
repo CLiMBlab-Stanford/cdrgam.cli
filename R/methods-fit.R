@@ -90,7 +90,7 @@
     tp=list(name='thin plate regression spline', cite='wood2003thin'),
     ts=list(name='shrinkage thin plate regression spline', cite='wood2003thin'),
     ps=list(name='P-spline', cite='eilers1996flexible'),
-    bs=list(name='B-spline', cite='wood2017generalized')
+    bs=list(name='B-spline', cite='wood2017psplines')
 )
 
 .cdrgam_cli_methods_basis <- function(bs, k) {

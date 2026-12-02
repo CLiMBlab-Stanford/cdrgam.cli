@@ -157,6 +157,39 @@ writeLines(c(
     '@article{pair, author = {Shain, Cory and Schuler, William}, title = {Pair.},',
     '  journal = {Cognition}, year = {2021}}'
 ), bib_path)
+# Every shipped reference carries a DOI, the key of the database record it
+# was copied from (WRITING_POLICY.md).
+shipped <- internal('.cdrgam_cli_methods_read_bibliography')(
+    system.file('methods', 'references.bib', package='cdrgam.cli')
+)
+missing_doi <- names(shipped)[!vapply(shipped, function(entry) {
+    is.character(entry$doi) && grepl('^10[.][0-9]{4,9}/[^[:space:]]+$', entry$doi)
+}, logical(1))]
+if (length(missing_doi)) stop('References without a valid DOI: ',
+    paste(missing_doi, collapse=', '))
+# Every key the reports can cite names a shipped reference.
+template_text <- unlist(lapply(list.files(
+    system.file('methods', 'templates', package='cdrgam.cli'),
+    recursive=TRUE, full.names=TRUE
+), readLines))
+possible_keys <- unique(c(
+    vapply(internal('.cdrgam_cli_methods_basis_names'), `[[`, character(1), 'cite'),
+    unlist(lapply(list(
+        list('mgcv', 'bam', NULL), list('mgcv', 'gam', NULL),
+        list('mgcv', 'gam', 'REML'), list('mgcv', 'gam', 'ML'),
+        list('mgcv', 'gam', 'GCV.Cp'), list('mgcv', 'gam', 'GACV.Cp'),
+        list('mgcv', 'gam', 'NCV'), list('mgcv', 'gam', 'QNCV'),
+        list('block', 'bam', NULL), list('sparse', 'bam', NULL)
+    ), function(arguments) {
+        facts <- cdrgam::methods_facts(arguments[[1L]], arguments[[2L]], arguments[[3L]])
+        c(unlist(facts$citations), facts$term_tests$citation)
+    })),
+    unlist(regmatches(template_text,
+        gregexpr('(?<=@)[a-z]+[0-9]{4}[a-z]+', template_text, perl=TRUE)))
+))
+unknown_keys <- setdiff(possible_keys, names(shipped))
+if (length(unknown_keys)) stop('Cited keys without a reference: ',
+    paste(unknown_keys, collapse=', '))
 bibliography <- internal('.cdrgam_cli_methods_read_bibliography')(bib_path)
 cited <- internal('.cdrgam_cli_methods_cited_references')(
     bibliography, c('pair', 'trio', 'wood2013a', 'wood2013b')

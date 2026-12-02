@@ -41,9 +41,11 @@ cdrgam_cli_methods(
 
 - output:
 
-  Output directory. Defaults to `results/methods` in the selected
-  project and is required when several projects are selected. Existing
-  files of the same names are replaced.
+  Output directory. Defaults to a directory under `results/methods` in
+  the selected project named for the selectors, such as `all` or
+  `m-main_t-main_` followed by a hash of the selectors, with `-preview`
+  for preview reports. It is required when several projects are
+  selected. Existing files of the same names are replaced.
 
 - cdrgam_root:
 

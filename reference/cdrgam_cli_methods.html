@@ -9,7 +9,7 @@ section with citations, and writes a trace of the inputs behind it."></head><bod
 
     <a class="navbar-brand me-2" href="../index.html">cdrgam.cli</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.5.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.5.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -75,9 +75,11 @@ projects are pooled into one report.</p></dd>
 
 
 <dt id="arg-output">output<a class="anchor" aria-label="anchor" href="#arg-output"></a></dt>
-<dd><p>Output directory. Defaults to <code>results/methods</code> in the
-selected project and is required when several projects are selected.
-Existing files of the same names are replaced.</p></dd>
+<dd><p>Output directory. Defaults to a directory under
+<code>results/methods</code> in the selected project named for the selectors, such
+as <code>all</code> or <code>m-main_t-main_</code> followed by a hash of the selectors,
+with <code>-preview</code> for preview reports. It is required when several
+projects are selected. Existing files of the same names are replaced.</p></dd>
 
 
 <dt id="arg-cdrgam-root">cdrgam_root<a class="anchor" aria-label="anchor" href="#arg-cdrgam-root"></a></dt>

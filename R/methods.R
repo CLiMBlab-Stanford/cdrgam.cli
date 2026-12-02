@@ -455,6 +455,8 @@
     }), use.names=FALSE))
     list(
         modules=modules, undescribed=undescribed, tables=tables,
+        formulas=.cdrgam_cli_methods_formulas(records),
+        software=.cdrgam_cli_methods_software_sentence(records),
         references=.cdrgam_cli_methods_cited_references(
             bibliography, sort(as.character(citations), method='radix')
         )
@@ -522,6 +524,7 @@
                 part, references, markdown_escape),
             heading=function(level, text) c('', paste0(strrep('#', level), ' ', text)),
             paragraph=function(text) c('', text),
+            code=function(lines) c('', '```', lines, '```'),
             references=function(entries) c('', '## References', '', paste0('- ', entries)),
             wrap=function(lines) paste0(paste(lines[-1L], collapse='\n'), '\n'),
             author_year_references=TRUE
@@ -535,13 +538,15 @@
                 '{\\pard\\keepn\\sb240\\sa120\\b\\fs', c(32L, 28L, 24L)[[level]],
                 ' ', text, '\\par}'),
             paragraph=function(text) paste0('{\\pard\\sa120 ', text, '\\par}'),
+            code=function(lines) paste0('{\\pard\\sa120\\li360\\f1\\fs20 ',
+                paste(.cdrgam_cli_methods_rtf_escape(lines), collapse='\\line '), '\\par}'),
             references=function(entries) c(
                 '{\\pard\\keepn\\sb240\\sa120\\b\\fs28 References\\par}',
                 paste0('{\\pard\\fi-720\\li720\\sa120 ', entries, '\\par}')
             ),
             wrap=function(lines) paste0(paste(c(
                 '{\\rtf1\\ansi\\ansicpg1252\\deff0',
-                '{\\fonttbl{\\f0\\froman Times New Roman;}}',
+                '{\\fonttbl{\\f0\\froman Times New Roman;}{\\f1\\fmodern Courier New;}}',
                 '\\f0\\fs24', lines, '}'
             ), collapse='\n'), '\n'),
             author_year_references=TRUE
@@ -555,6 +560,7 @@
             heading=function(level, text) c('', paste0('\\',
                 c('section', 'subsection', 'subsubsection')[[level]], '*{', text, '}')),
             paragraph=function(text) c('', text),
+            code=function(lines) c('', '\\begin{verbatim}', lines, '\\end{verbatim}'),
             # BibTeX formats the list from methods.bib.
             references=function(entries) character(),
             wrap=function(lines) paste0(paste(c(
@@ -589,11 +595,17 @@
                 lines <- c(lines, writer$paragraph(paragraph_text(paragraph)))
             }
         }
+        if (identical(module$kind, 'fit') && length(document$formulas)) {
+            lines <- c(lines, writer$heading(3L, 'Model formulas'))
+            for (formula in document$formulas) {
+                lines <- c(lines, writer$paragraph(writer$escape(paste0(formula$label, ':'))),
+                    writer$code(formula$lines))
+            }
+        }
     }
-    if (length(document$modules)) lines <- c(lines, writer$paragraph(writer$escape(paste(
-        'Analyses used R and the cdrgam and cdrgam.cli packages; their versions',
-        'are listed in supplementary_software.tsv.'
-    ))))
+    if (length(document$modules)) {
+        lines <- c(lines, writer$paragraph(writer$escape(document$software)))
+    }
     if (!length(document$modules)) lines <- c(lines, writer$paragraph(writer$escape(
         'No section templates describe the selected work items.'
     )))
@@ -614,6 +626,59 @@
 
 # --- Software -----------------------------------------------------------------
 
+# Versions of each program recorded by the included artifacts, or of the
+# installation writing the report when no artifact records one, as in a
+# preview or for artifacts made before mgcv was recorded.
+.cdrgam_cli_methods_versions <- function(records) {
+    included <- Filter(function(record) {
+        isTRUE(record$included) && !is.null(record$manifest$execution)
+    }, records)
+    recorded <- function(field) unlist(lapply(included, function(record) {
+        execution <- record$manifest$execution
+        switch(field, R=execution$R_version, cdrgam=execution$cdrgam$version,
+            cdrgam.cli=execution$cdrgam_cli$version, mgcv=execution$mgcv_version)
+    }))
+    software <- c('R', 'cdrgam', 'cdrgam.cli', 'mgcv')
+    stats::setNames(lapply(software, function(name) {
+        versions <- recorded(name)
+        if (length(versions)) return(sort(unique(versions), method='radix'))
+        if (identical(name, 'R')) as.character(getRversion()) else {
+            .cdrgam_cli_package_version(name)
+        }
+    }), software)
+}
+
+.cdrgam_cli_methods_software_sentence <- function(records) {
+    versions <- .cdrgam_cli_methods_versions(records)
+    named <- vapply(names(versions), function(name) {
+        paste(name, .cdrgam_cli_methods_join(versions[[name]]))
+    }, character(1))
+    paste0('Analyses used ', named[['R']], ' and the R packages ',
+        .cdrgam_cli_methods_join(named[-1L]), '.')
+}
+
+# The verbatim formula of each included model, labeled with its project when
+# the report pools several projects.
+.cdrgam_cli_methods_formulas <- function(records) {
+    fits <- Filter(function(record) {
+        identical(record$kind, 'fit') && isTRUE(record$included)
+    }, records)
+    pooled <- length(unique(vapply(fits, `[[`, character(1), 'project'))) > 1L
+    lapply(fits, function(record) {
+        formula <- record$item$model$formula
+        lines <- if (is.list(formula)) {
+            unlist(lapply(names(formula), function(name) {
+                paste0(name, ': ', strsplit(as.character(formula[[name]]), '\n')[[1L]])
+            }))
+        } else strsplit(paste(as.character(formula), collapse='\n'), '\n')[[1L]]
+        lines <- sub('[[:space:]]+$', '', lines)
+        list(
+            label=if (pooled) paste0(record$project, '/', record$name) else record$name,
+            lines=lines[nzchar(lines)]
+        )
+    })
+}
+
 # Versions recorded by the included artifacts, then the installation that
 # wrote the report. Artifacts do not record mgcv, so it appears only for the
 # report.
@@ -624,10 +689,10 @@
     recorded <- function(field) vapply(included, function(record) {
         execution <- record$manifest$execution
         value <- switch(field, R=execution$R_version, cdrgam=execution$cdrgam$version,
-            cdrgam.cli=execution$cdrgam_cli$version)
+            cdrgam.cli=execution$cdrgam_cli$version, mgcv=execution$mgcv_version)
         .cdrgam_cli_null(value, NA_character_)
     }, character(1))
-    rows <- lapply(c('R', 'cdrgam', 'cdrgam.cli'), function(software) {
+    rows <- lapply(c('R', 'cdrgam', 'cdrgam.cli', 'mgcv'), function(software) {
         versions <- recorded(software)
         versions <- sort(unique(versions[!is.na(versions)]), method='radix')
         if (!length(versions)) return(NULL)
@@ -645,6 +710,32 @@
     out <- do.call(rbind, c(Filter(Negate(is.null), rows), list(report)))
     rownames(out) <- NULL
     out
+}
+
+# --- Output key -------------------------------------------------------------
+
+# The directory name of a report under results/methods: the selectors that
+# requested it, so reports of different selections do not replace each other.
+# Definition names may contain any file-name character, so every selection
+# other than the whole project carries a hash of its exact selectors.
+.cdrgam_cli_methods_key <- function(selectors, preview=FALSE) {
+    flags <- c(models='m', predictions='p', visualizations='v', comparisons='c',
+        tests='t')
+    canonical <- list()
+    for (kind in names(flags)) {
+        values <- sort(unique(as.character(selectors[[kind]])), method='radix')
+        if (length(values)) canonical[[flags[[kind]]]] <- values
+    }
+    suffix <- if (isTRUE(preview)) '-preview' else ''
+    if (!length(canonical)) return(paste0('all', suffix))
+    slug <- paste(vapply(names(canonical), function(flag) {
+        paste0(flag, '-', paste(canonical[[flag]], collapse='+'))
+    }, character(1)), collapse='_')
+    slug <- gsub('[^A-Za-z0-9._+-]+', '-', slug)
+    if (nchar(slug) > 48L) slug <- substr(slug, 1L, 48L)
+    hash <- substr(digest::digest(jsonlite::toJSON(canonical), algo='sha256',
+        serialize=FALSE), 1L, 8L)
+    paste0(slug, '_', hash, suffix)
 }
 
 # --- Trace -------------------------------------------------------------------
@@ -720,9 +811,11 @@
 #' @param format Output format: `"rtf"` (the default), `"md"`, or `"tex"`.
 #'   The tex format writes LaTeX with natbib citations and a `methods.bib`
 #'   file of the cited references.
-#' @param output Output directory. Defaults to `results/methods` in the
-#'   selected project and is required when several projects are selected.
-#'   Existing files of the same names are replaced.
+#' @param output Output directory. Defaults to a directory under
+#'   `results/methods` in the selected project named for the selectors, such
+#'   as `all` or `m-main_t-main_` followed by a hash of the selectors, with
+#'   `-preview` for preview reports. It is required when several projects are
+#'   selected. Existing files of the same names are replaced.
 #' @param cdrgam_root Configured CDR-GAM root.
 #' @return The paths of the written files, invisibly.
 #' @export
@@ -745,7 +838,11 @@ cdrgam_cli_methods <- function(
         if (length(selected) != 1L) .cdrgam_cli_abort(paste(
             'Give an output directory with -o when several projects are selected'
         ))
-        output <- .cdrgam_cli_path(graph$definitions[[1L]], 'methods')
+        output <- .cdrgam_cli_path(graph$definitions[[1L]], 'methods',
+            product=.cdrgam_cli_methods_key(list(
+                models=models, predictions=predictions, visualizations=visualizations,
+                comparisons=comparisons, tests=tests
+            ), preview=isTRUE(preview)))
     }
     records <- .cdrgam_cli_methods_collect(graph, preview=isTRUE(preview))
     omitted <- Filter(function(record) !isTRUE(record$included), records)

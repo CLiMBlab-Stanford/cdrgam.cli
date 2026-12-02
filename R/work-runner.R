@@ -221,7 +221,8 @@
         BLAS=unname(extSoftVersion()[['BLAS']]),
         libraries=.libPaths(),
         cdrgam=.cdrgam_cli_implementation('cdrgam'),
-        cdrgam_cli=.cdrgam_cli_implementation('cdrgam.cli')
+        cdrgam_cli=.cdrgam_cli_implementation('cdrgam.cli'),
+        mgcv_version=.cdrgam_cli_package_version('mgcv')
     )
 }
 

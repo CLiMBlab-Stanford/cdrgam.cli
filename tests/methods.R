@@ -503,7 +503,7 @@ stopifnot(
 # Command ---------------------------------------------------------------------
 
 stopifnot(identical(cli_main(c('methods', '-P', 'methods-project', '--format', 'md')), 0L))
-output <- file.path(project, 'results', 'methods')
+output <- file.path(project, 'results', 'methods', 'all')
 first <- lapply(c('methods.json', 'methods.md', 'supplementary_models.tsv'),
     function(name) readLines(file.path(output, name)))
 trace <- jsonlite::fromJSON(file.path(output, 'methods.json'), simplifyVector=FALSE)
@@ -523,10 +523,46 @@ stopifnot(
     'wood2011fast' %in% unlist(lapply(trace$sections, function(section) section$citations)),
     any(grepl('^- Shain, C., & Schuler, W. \\(2021\\)', first[[2L]]))
 )
+# The report gives formulas verbatim and names the software versions itself.
+report_text <- paste(first[[2L]], collapse='\n')
+stopifnot(
+    grepl('### Model formulas\n\nmain:\n\n```\n', report_text),
+    grepl(paste0('Analyses used R ', getRversion(), ' and the R packages cdrgam ',
+        packageVersion('cdrgam'), ', cdrgam.cli ', packageVersion('cdrgam.cli'),
+        ', and mgcv ', packageVersion('mgcv'), '.'), report_text, fixed=TRUE),
+    !grepl('supplementary_software.tsv', report_text, fixed=TRUE)
+)
+# Reports of different selections are kept apart; the same request replaces
+# its own files.
+key <- internal('.cdrgam_cli_methods_key')
+stopifnot(
+    identical(key(list()), 'all'),
+    identical(key(list(), preview=TRUE), 'all-preview'),
+    grepl('^m-main_[0-9a-f]{8}$', key(list(models='main'))),
+    identical(key(list(models=c('b', 'a'))), key(list(models=c('a', 'b')))),
+    !identical(key(list(models='a_t-b')), key(list(models='a', tests='b'))),
+    grepl('^m-re-a.-b_[0-9a-f]{8}$', key(list(models='re:a.*b')))
+)
+# Multi-line formulas keep their lines, without trailing blank lines.
+formulas <- internal('.cdrgam_cli_methods_formulas')(list(list(
+    kind='fit', included=TRUE, project='p', name='spr',
+    item=list(model=list(formula='RT ~ s(item, bs=\'re\') +\n     irf(1)\n'))
+)))
+stopifnot(identical(formulas, list(list(
+    label='spr', lines=c("RT ~ s(item, bs='re') +", '     irf(1)')
+))))
+stopifnot(identical(cli_main(c('methods', '-P', 'methods-project', '-m', 'main',
+    '--format', 'md')), 0L))
+selected_output <- file.path(project, 'results', 'methods', key(list(models='main')))
+stopifnot(
+    file.exists(file.path(selected_output, 'methods.md')),
+    identical(readLines(file.path(output, 'methods.md')), first[[2L]])
+)
 software <- utils::read.delim(file.path(output, 'supplementary_software.tsv'),
     stringsAsFactors=FALSE)
 stopifnot(
-    identical(software$source[software$software == 'mgcv'], 'report'),
+    'report' %in% software$source[software$software == 'mgcv'],
+    any(software$software == 'mgcv' & grepl('^artifacts \\(', software$source)),
     any(software$software == 'cdrgam' & grepl('^artifacts \\(', software$source))
 )
 stopifnot(identical(cli_main(c('methods', '-P', 'methods-project', '--format', 'md')), 0L))
@@ -583,15 +619,27 @@ golden_files <- c('methods.md', 'methods.rtf', 'methods.tex', 'methods.bib',
     'supplementary_datasets.tsv', 'supplementary_models.tsv',
     'supplementary_predictions.tsv', 'supplementary_comparisons.tsv',
     'supplementary_tests.tsv', 'supplementary_visualizations.tsv')
+# The software sentence names the versions that wrote the report, so the
+# golden reports hold VERSION in their place.
+mask_versions <- function(lines) {
+    software <- grepl('Analyses used R ', lines, fixed=TRUE)
+    lines[software] <- gsub('(R|cdrgam|cdrgam\\.cli|mgcv) [0-9][0-9.-]*[0-9]',
+        '\\1 VERSION', lines[software])
+    lines
+}
 if (identical(Sys.getenv('CDRGAM_UPDATE_GOLDEN'), '1')) {
     dir.create(golden, showWarnings=FALSE)
-    invisible(file.copy(file.path(golden_output, golden_files), golden, overwrite=TRUE))
+    for (name in golden_files) {
+        lines <- readLines(file.path(golden_output, name))
+        if (!grepl('[.]tsv$', name)) lines <- mask_versions(lines)
+        writeLines(lines, file.path(golden, name), useBytes=TRUE)
+    }
 }
 # Identities hash the fixture data, whose serialized bytes depend on the R
 # version, so tables are compared without their identity column.
 golden_lines <- function(path) {
     lines <- readLines(path)
-    if (!grepl('[.]tsv$', path)) return(lines)
+    if (!grepl('[.]tsv$', path)) return(mask_versions(lines))
     fields <- strsplit(lines, '\t', fixed=TRUE)
     drop <- match('identity', fields[[1L]])
     if (is.na(drop)) return(lines)

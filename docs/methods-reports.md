@@ -28,9 +28,14 @@ of tested terms, are left out.
 
 ## Output files
 
-The output directory defaults to `results/methods` in the selected project.
-`-o DIR` is required when several projects are selected. Files of the same
-names are replaced.
+The output directory defaults to a directory under `results/methods` in the
+selected project, named for the selectors that requested the report, so
+reports of different selections do not replace each other. A report of the
+whole project is written to `all`, and a selection to a name built from its
+selectors followed by a hash of them, such as
+`results/methods/m-main_t-main_3fa2c1d0`. Preview reports add `-preview`.
+`-o DIR` writes elsewhere and is required when several projects are selected.
+Running the same request again replaces its files.
 
 | File | Contents |
 | --- | --- |
@@ -38,7 +43,7 @@ names are replaced.
 | `methods.bib` | With `--format tex` only: the cited references as BibTeX. |
 | `methods.json` | The selection, the state of each work item, and the template, context values, and citations behind each section. |
 | `supplementary_*.tsv` | Per-item settings for each artifact kind, including verbatim model formulas and effect definitions. |
-| `supplementary_software.tsv` | R, `cdrgam`, and `cdrgam.cli` versions recorded by the artifacts, and the versions that wrote the report, including `mgcv`. |
+| `supplementary_software.tsv` | R, `cdrgam`, `cdrgam.cli`, and `mgcv` versions recorded by the artifacts, and the versions that wrote the report. |
 
 `--format` selects `rtf` (the default), `md`, or `tex`. RTF and Markdown use
 APA-style author–year citations and reference entries. The tex output uses
@@ -68,8 +73,11 @@ The sections cover:
 
 The estimator and smoothing-criterion descriptions, and the list of term
 tests, come from `cdrgam::methods_facts()`, so they follow the installed
-core's defaults. Formulas are not paraphrased; they appear verbatim in
-`supplementary_models.tsv`.
+core's defaults. Formulas are not paraphrased; the report gives each model's
+formula verbatim under **Model formulas**, and its last sentence names the
+versions of R, `cdrgam`, `cdrgam.cli`, and `mgcv` that made the artifacts.
+Artifacts made before `mgcv` was recorded report the installed `mgcv`
+version.
 
 Every definition field of each artifact kind is either reported or recorded
 as deliberately omitted, such as chunk sizes and other execution settings that

@@ -362,8 +362,9 @@
             ),
             .cdrgam_cli_option(
                 'output', paste(
-                    'Output directory. Defaults to results/methods in the selected',
-                    'project; required when several projects are selected.'
+                    'Output directory. Defaults to a directory under results/methods',
+                    'in the selected project named for the selectors, such as all;',
+                    'required when several projects are selected.'
                 ),
                 short='-o', metavar='DIR'
             )

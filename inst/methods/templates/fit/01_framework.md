@@ -12,7 +12,7 @@ function of the lag between impulse and response. When a predictor enters an
 IRF linearly, that function is scaled by the predictor's value at the impulse.
 Smooth functions were represented by penalized regression splines
 [@wood2017generalized].{{#several}} This report describes {{models}}.{{/several}}
-Model formulas are given verbatim in supplementary_models.tsv.
+The model formulas are given verbatim below.
 
 {{#differences_present}}
 The models differed in their {{differences}}; the values for each model are

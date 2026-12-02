@@ -1,3 +1,18 @@
+# cdrgam.cli 0.5.3
+
+- `cdrgam methods` writes each report to a directory under
+  `results/methods` named for the selectors that requested it, such as
+  `all` for the whole project, so reports of different selections no longer
+  replace each other. Reports written by earlier versions directly in
+  `results/methods` are left in place.
+
+- Methods reports give each model's formula verbatim under **Model
+  formulas**, and their last sentence names the versions of R, `cdrgam`,
+  `cdrgam.cli`, and `mgcv` that made the artifacts, instead of referring to
+  `supplementary_models.tsv` and `supplementary_software.tsv`. Artifacts now
+  record the `mgcv` version; for earlier artifacts the report uses the
+  installed version.
+
 # cdrgam.cli 0.5.2
 
 - A worker that crashes no longer leaves its work item blocked. When

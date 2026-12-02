@@ -24,9 +24,11 @@ projects are pooled into one report.}
 
 \item{format}{Output format: \code{"rtf"} (the default), \code{"md"}, or \code{"tex"}. The tex format writes LaTeX with natbib citations and a \code{methods.bib} file of the cited references.}
 
-\item{output}{Output directory. Defaults to \code{results/methods} in the
-selected project and is required when several projects are selected.
-Existing files of the same names are replaced.}
+\item{output}{Output directory. Defaults to a directory under
+\code{results/methods} in the selected project named for the selectors, such
+as \code{all} or \code{m-main_t-main_} followed by a hash of the selectors,
+with \code{-preview} for preview reports. It is required when several
+projects are selected. Existing files of the same names are replaced.}
 
 \item{cdrgam_root}{Configured CDR-GAM root.}
 }

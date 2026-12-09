@@ -269,3 +269,20 @@ expect_error(
     'test selector matched nothing: no-such-model'
 )
 message('test definition checks ran')
+
+# A `null` key in YAML is a field named `null`, not an empty name, and null
+# values still read as NULL.
+yaml_path <- file.path(temporary_parent, 'null-key.yml')
+writeLines(c(
+    'null: 0.5', 'missing: ~', 'items: [1, null]', 'words: [a, ~]',
+    'nested: {null: 2, kept: x}'
+), yaml_path)
+parsed <- internal('.cdrgam_cli_read_yaml')(yaml_path)
+stopifnot(
+    identical(names(parsed), c('null', 'missing', 'items', 'words', 'nested')),
+    identical(parsed$null, 0.5),
+    'missing' %in% names(parsed), is.null(parsed$missing),
+    identical(parsed$items, list(1L, NULL)),
+    identical(parsed$words, list('a', NULL)),
+    identical(parsed$nested, list(null=2L, kept='x'))
+)

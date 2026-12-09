@@ -1,3 +1,9 @@
+# cdrgam.cli (development version)
+
+- A `null` key in a definition is read as a field named `null`. The YAML
+  reader turned it into an empty name, so the test definition fields
+  `null` and `estimands.NAME.null` were rejected as unknown fields.
+
 # cdrgam.cli 0.5.4
 
 - Methods reports cite Wood (2017, *Statistics and Computing*) for the

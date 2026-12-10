@@ -105,7 +105,13 @@
             .cdrgam_cli_abort('Worker attempt path does not match its work item')
         }
         .cdrgam_cli_prune_attempt_directories(existing, keep=explicit)
-        return(list(path=explicit, resumed=FALSE))
+        # A directory the scheduler claimed afresh has only its claim; one it
+        # reused still records when an earlier run started.
+        metadata_path <- file.path(explicit, 'attempt.yml')
+        metadata <- if (file.exists(metadata_path)) tryCatch(
+            .cdrgam_cli_read_yaml(metadata_path), error=function(error) NULL
+        ) else NULL
+        return(list(path=explicit, resumed=!is.null(metadata$started_at)))
     }
     resume <- NULL
     for (path in existing) {
@@ -247,7 +253,9 @@
         name=item$name, identity=item$identity, key=item$key, pid=Sys.getpid(),
         host=.cdrgam_cli_host_name(),
         process_started=.cdrgam_cli_process_started(),
-        started_at=started, resumed=isTRUE(attempt$resumed)
+        started_at=started,
+        resumed=isTRUE(attempt$resumed) ||
+            file.exists(file.path(stage, 'optimizer-checkpoint.rds'))
     )
     job_id <- Sys.getenv('SLURM_JOB_ID', '')
     if (nzchar(job_id)) metadata$job_id <- job_id

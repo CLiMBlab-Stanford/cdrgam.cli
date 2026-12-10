@@ -9,6 +9,17 @@
     )
     for (name in names(overrides)) value[[name]] <- overrides[[name]]
     value$cpus <- .cdrgam_cli_positive_integer(value$cpus, 'Slurm cpus')
+    if (!is.null(value$gpus)) {
+        value$gpus <- .cdrgam_cli_scalar_character(
+            as.character(value$gpus), 'Slurm gpus'
+        )
+        if (!grepl('^([A-Za-z0-9_.-]+:)?[1-9][0-9]*$', value$gpus)) {
+            .cdrgam_cli_abort(paste(
+                'Slurm gpus must be a positive count, optionally preceded by',
+                'a GPU type and a colon, such as 1 or a100:1'
+            ))
+        }
+    }
     for (field in c('partition', 'account', 'memory', 'time', 'qos')) {
         if (!is.null(value[[field]])) {
             value[[field]] <- .cdrgam_cli_scalar_character(
@@ -46,6 +57,7 @@
     resource <- .cdrgam_cli_resource_configuration(configuration, overrides)
     resource$cpus <- 1L
     resource$memory <- '1G'
+    resource$gpus <- NULL
     resource
 }
 
@@ -65,6 +77,9 @@
             option <- switch(field, memory='mem', field)
             directives <- c(directives, paste0('#SBATCH --', option, '=', resources[[field]]))
         }
+    }
+    if (!is.null(resources$gpus)) {
+        directives <- c(directives, paste0('#SBATCH --gres=gpu:', resources$gpus))
     }
     directives
 }

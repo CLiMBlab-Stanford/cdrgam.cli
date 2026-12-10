@@ -339,6 +339,10 @@ cdrgam_cli_plan <- function(
 #' @param dry_run Print the resolved graph without executing it.
 #' @param cpus,partition,memory,time,qos Optional Slurm worker resource
 #'   overrides. `partition` also applies to a newly submitted root scheduler.
+#' @param gpus Optional GPUs per Slurm worker, as a count or `TYPE:COUNT`,
+#'   requested with `--gres=gpu:`. The core uses a GPU it can see for
+#'   operations that cdrgam runs on a GPU. The root scheduler never requests
+#'   GPUs.
 #' @param scheduler_time Optional root scheduler time-limit override. Worker time
 #'   remains controlled by `time`.
 #' @details Local execution is serial and isolates each work item in its own R
@@ -349,7 +353,8 @@ cdrgam_cli_plan <- function(
 cdrgam_cli_run <- function(
         projects=NULL, models=NULL, predictions=NULL, visualizations=NULL,
         comparisons=NULL, dry_run=FALSE, cpus=NULL, partition=NULL, memory=NULL,
-        time=NULL, scheduler_time=NULL, qos=NULL, cdrgam_root=NULL, tests=NULL
+        time=NULL, scheduler_time=NULL, qos=NULL, cdrgam_root=NULL, tests=NULL,
+        gpus=NULL
 ) {
     progress <- .cdrgam_cli_progress_context()
     on.exit(.cdrgam_cli_progress_finish(progress), add=TRUE)
@@ -370,7 +375,8 @@ cdrgam_cli_run <- function(
         paste0('comparison=', comparisons), paste0('test=', tests)
     ), collapse=';')
     resources <- list(
-        cpus=cpus, partition=partition, memory=memory, time=time, qos=qos
+        cpus=cpus, partition=partition, memory=memory, time=time, qos=qos,
+        gpus=gpus
     )
     resources <- resources[!vapply(resources, is.null, logical(1))]
     scheduler_resources <- list(partition=partition, time=scheduler_time)

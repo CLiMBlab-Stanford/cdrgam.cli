@@ -329,7 +329,12 @@ The YAML file itself retains the user's formatting.
 
 `window` is optional and supplies the default lag window for every IRF in the
 model. Every impulse in the applicable series and window contributes to the
-response-level design. An individual `irf()` can still override the window.
+response-level design unless `max_events` caps it. An individual `irf()` can
+still override the window.
+`max_events` optionally limits each response's history to that many of the
+latest impulses of its series within the window, counting any impulse at the
+response time. It is inherited by every IRF, including the implicit `irf(1)`,
+and an individual `irf()` may override it.
 The top-level `k_l`, `k_t`, and `k_p` fields similarly provide defaults for
 lag, response-time, and predictor basis dimensions; `bs_l`, `bs_t`, and `bs_p`
 provide their basis defaults. Arguments supplied by an individual `irf()`

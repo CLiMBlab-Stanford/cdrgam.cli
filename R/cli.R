@@ -304,6 +304,13 @@
             .cdrgam_cli_option(
                 'qos', 'Override the configured Slurm quality of service.',
                 metavar='NAME'
+            ),
+            .cdrgam_cli_option(
+                'gpus', paste(
+                    'Request GPUs for each Slurm worker, as a count or',
+                    'TYPE:COUNT.'
+                ),
+                metavar='GPUS'
             )
         )),
         examples=c(
@@ -1035,7 +1042,8 @@ cli_main <- function(args=commandArgs(trailingOnly=TRUE)) {
             scheduler_time=.cdrgam_cli_one(
                 flags$`scheduler-time`, '--scheduler-time'
             ),
-            qos=.cdrgam_cli_one(flags$qos, '--qos')
+            qos=.cdrgam_cli_one(flags$qos, '--qos'),
+            gpus=.cdrgam_cli_one(flags$gpus, '--gpus')
         ))
         do.call(cdrgam_cli_run, arguments)
     } else if (identical(handler, 'stop')) {

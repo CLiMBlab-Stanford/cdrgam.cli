@@ -252,8 +252,15 @@ stopifnot(
 unlink(shared$output, recursive=TRUE)
 other <- file.path(dirname(first), 'explicit')
 dir.create(other)
-invisible(internal('.cdrgam_cli_attempt_directory')(definitions, shared, explicit=other))
-stopifnot(dir.exists(first), dir.exists(other))
+fresh <- internal('.cdrgam_cli_attempt_directory')(definitions, shared, explicit=other)
+stopifnot(dir.exists(first), dir.exists(other), identical(fresh$resumed, FALSE))
+# An explicit worker path that an earlier run already started is a resume.
+internal('.cdrgam_cli_write_yaml')(list(
+    schema=1L, status='failed', key=shared$key,
+    started_at=internal('.cdrgam_cli_timestamp')()
+), file.path(other, 'attempt.yml'))
+reused <- internal('.cdrgam_cli_attempt_directory')(definitions, shared, explicit=other)
+stopifnot(identical(reused$resumed, TRUE))
 unlink(dirname(first), recursive=TRUE)
 
 cat('registry: ok\n')

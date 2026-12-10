@@ -257,4 +257,23 @@ stopifnot(
 )
 unlink(scheduler_root, recursive=TRUE)
 
+# A worker GPU request becomes a gres directive; the scheduler drops it.
+gpu_configuration <- list(slurm_partition='p', slurm_account='a')
+gpu_resources <- internal('.cdrgam_cli_resource_configuration')(
+    gpu_configuration, list(gpus='a100:2')
+)
+stopifnot(
+    '#SBATCH --gres=gpu:a100:2' %in% internal('.cdrgam_cli_slurm_directives')(
+        'w', 'w.log', gpu_resources),
+    is.null(internal('.cdrgam_cli_scheduler_resources')(
+        gpu_configuration, list(gpus='1'))$gpus),
+    !any(grepl('gres', internal('.cdrgam_cli_slurm_directives')(
+        'w', 'w.log', internal('.cdrgam_cli_resource_configuration')(
+            gpu_configuration)), fixed=TRUE))
+)
+for (invalid in c('0', 'two', 'a100:', '1 ')) {
+    stopifnot(inherits(try(internal('.cdrgam_cli_resource_configuration')(
+        gpu_configuration, list(gpus=invalid)), silent=TRUE), 'try-error'))
+}
+
 cat('cli: ok\n')

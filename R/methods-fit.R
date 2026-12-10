@@ -10,6 +10,7 @@
 .cdrgam_cli_methods_fit_configuration_fields <- c(
     formula='table:formula',
     window='window',
+    max_events='history',
     knots_l='lag_basis', k_l='lag_basis', bs_l='lag_basis',
     k_t='time_basis', bs_t='time_basis',
     k_p='predictor_basis', bs_p='predictor_basis',
@@ -45,13 +46,14 @@
 )
 
 .cdrgam_cli_methods_fit_facts <- c(
-    'family_link', 'method', 'estimator', 'window', 'lag_basis', 'time_basis',
+    'family_link', 'method', 'estimator', 'window', 'history', 'lag_basis', 'time_basis',
     'predictor_basis', 'rescale', 'center', 'rank', 'autosimplify'
 )
 
 .cdrgam_cli_methods_fit_fact_labels <- c(
     family_link='response distribution and link', method='smoothing-parameter selection',
-    estimator='estimation software', window='lag window', lag_basis='lag basis',
+    estimator='estimation software', window='lag window',
+    history='history length', lag_basis='lag basis',
     time_basis='response-time basis', predictor_basis='predictor basis',
     rescale='predictor rescaling', center='predictor centering',
     rank='handling of rank deficiency', autosimplify='automatic simplification'
@@ -132,7 +134,8 @@
         rank_action=pick('rank_action', fitting),
         rank_tol=.cdrgam_cli_null(fitting$rank_tolerance, requested$rank_tol),
         rank_penalty=.cdrgam_cli_null(fitting$rank_penalty, requested$rank_penalty),
-        window=model$window, knots_l=model$knots_l,
+        window=model$window, max_events=model$max_events,
+        knots_l=model$knots_l,
         k_l=term_default('k_l'), bs_l=term_default('bs_l'),
         k_t=term_default('k_t'), bs_t=term_default('bs_t'),
         k_p=term_default('k_p'), bs_p=term_default('bs_p'),
@@ -176,6 +179,16 @@
         bounds <- vapply(settings$window, .cdrgam_cli_methods_number, character(1))
         .cdrgam_cli_methods_fact(paste(bounds[[1L]], 'to', bounds[[2L]]),
             paste(bounds, collapse=','))
+    }
+    history <- if (is.null(settings$max_events)) {
+        .cdrgam_cli_methods_fact('', 'all')
+    } else {
+        count <- as.integer(settings$max_events)
+        .cdrgam_cli_methods_fact(
+            if (count == 1L) 'the most recent impulse' else
+                paste('the', count, 'most recent impulses'),
+            as.character(count)
+        )
     }
     lag <- .cdrgam_cli_methods_basis(settings$bs_l, settings$k_l)
     if (!is.null(settings$knots_l)) {
@@ -230,6 +243,7 @@
     }
     list(
         family_link=family_link, method=method, estimator=estimator, window=window,
+        history=history,
         lag_basis=lag, time_basis=time, predictor_basis=predictor,
         rescale=.cdrgam_cli_methods_fact(if (isTRUE(settings$rescale)) 'yes' else '',
             tolower(as.character(isTRUE(settings$rescale)))),

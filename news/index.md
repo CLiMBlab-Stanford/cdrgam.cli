@@ -1,5 +1,33 @@
 # Changelog
 
+## cdrgam.cli 0.6.0
+
+- `cdrgam run --gpus GPUS` requests GPUs for each Slurm worker, as a
+  count or `TYPE:COUNT`, through `--gres=gpu:`. The core currently uses
+  a visible GPU only for the traces of the exact outer Hessian of a
+  sparse `gaulss` fit, when they do not fit in memory as dense matrices.
+  The root scheduler never requests GPUs.
+
+- The CLI requires cdrgam 0.6.0 or later.
+
+- Model definitions accept `max_events`, the most recent impulses linked
+  to each response within its window, including any at the response
+  time. It is passed to the core as a model-level IRF default and is
+  part of the model’s identity. The methods report states it under the
+  basis functions and adds a `history` column to
+  `supplementary_models.tsv`.
+
+- `attempt.yml` records `resumed: yes` whenever an attempt starts from
+  saved state: a reused attempt directory, a scheduler-assigned
+  directory that an earlier run started, or an optimizer checkpoint. It
+  recorded `no` for attempts that the scheduler assigned or that were
+  seeded from the published checkpoint, which includes most resumed
+  fits.
+
+- A `null` key in a definition is read as a field named `null`. The YAML
+  reader turned it into an empty name, so the test definition fields
+  `null` and `estimands.NAME.null` were rejected as unknown fields.
+
 ## cdrgam.cli 0.5.4
 
 - Methods reports cite Wood (2017, *Statistics and Computing*) for the

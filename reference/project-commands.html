@@ -77,7 +77,7 @@ worker logs when worker = TRUE.'></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">cdrgam.cli</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.5.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -164,7 +164,8 @@ worker logs when <code>worker = TRUE</code>.</p>
 <span><span class="fu">cdrgam_cli_run</span><span class="op">(</span>projects <span class="op">=</span> <span class="cn">NULL</span>, models <span class="op">=</span> <span class="cn">NULL</span>, predictions <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  visualizations <span class="op">=</span> <span class="cn">NULL</span>, comparisons <span class="op">=</span> <span class="cn">NULL</span>, dry_run <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="cn">NULL</span>, partition <span class="op">=</span> <span class="cn">NULL</span>, memory <span class="op">=</span> <span class="cn">NULL</span>, time <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  scheduler_time <span class="op">=</span> <span class="cn">NULL</span>, qos <span class="op">=</span> <span class="cn">NULL</span>, cdrgam_root <span class="op">=</span> <span class="cn">NULL</span>, tests <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span>  scheduler_time <span class="op">=</span> <span class="cn">NULL</span>, qos <span class="op">=</span> <span class="cn">NULL</span>, cdrgam_root <span class="op">=</span> <span class="cn">NULL</span>, tests <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  gpus <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">cdrgam_cli_status</span><span class="op">(</span>projects <span class="op">=</span> <span class="cn">NULL</span>, cdrgam_root <span class="op">=</span> <span class="cn">NULL</span>, pager <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  use_pager <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -270,6 +271,12 @@ worker logs when <code>worker = TRUE</code>.</p>
 <dd><p>Optional Slurm worker resource
   overrides. <code>partition</code> also applies to a newly submitted root
   scheduler.</p></dd>
+
+  <dt id="arg-gpus">gpus<a class="anchor" aria-label="anchor" href="#arg-gpus"></a></dt>
+<dd><p>Optional GPUs per Slurm worker, as a count or
+  <code>TYPE:COUNT</code>, requested with <code>--gres=gpu:</code>. The core uses a GPU
+  it can see for operations that cdrgam runs on a GPU. The root scheduler never
+  requests GPUs.</p></dd>
 
   <dt id="arg-scheduler-time">scheduler_time<a class="anchor" aria-label="anchor" href="#arg-scheduler-time"></a></dt>
 <dd><p>Optional root scheduler time-limit override. Worker

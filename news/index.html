@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">cdrgam.cli</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.5.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,6 +32,14 @@
       <small>Source: <a href="https://github.com/CLiMBlab-Stanford/cdrgam.cli/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.6.0" id="cdrgamcli-060">cdrgam.cli 0.6.0<a class="anchor" aria-label="anchor" href="#cdrgamcli-060"></a></h2>
+<ul><li><p><code>cdrgam run --gpus GPUS</code> requests GPUs for each Slurm worker, as a count or <code>TYPE:COUNT</code>, through <code>--gres=gpu:</code>. The core currently uses a visible GPU only for the traces of the exact outer Hessian of a sparse <code>gaulss</code> fit, when they do not fit in memory as dense matrices. The root scheduler never requests GPUs.</p></li>
+<li><p>The CLI requires cdrgam 0.6.0 or later.</p></li>
+<li><p>Model definitions accept <code>max_events</code>, the most recent impulses linked to each response within its window, including any at the response time. It is passed to the core as a model-level IRF default and is part of the model’s identity. The methods report states it under the basis functions and adds a <code>history</code> column to <code>supplementary_models.tsv</code>.</p></li>
+<li><p><code>attempt.yml</code> records <code>resumed: yes</code> whenever an attempt starts from saved state: a reused attempt directory, a scheduler-assigned directory that an earlier run started, or an optimizer checkpoint. It recorded <code>no</code> for attempts that the scheduler assigned or that were seeded from the published checkpoint, which includes most resumed fits.</p></li>
+<li><p>A <code>null</code> key in a definition is read as a field named <code>null</code>. The YAML reader turned it into an empty name, so the test definition fields <code>null</code> and <code>estimands.NAME.null</code> were rejected as unknown fields.</p></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.5.4" id="cdrgamcli-054">cdrgam.cli 0.5.4<a class="anchor" aria-label="anchor" href="#cdrgamcli-054"></a></h2>
 <ul><li><p>Methods reports cite Wood (2017, <em>Statistics and Computing</em>) for the B-spline basis <code>bs</code>, which they previously attributed to Wood (2017), <em>Generalized Additive Models</em>, and, with cdrgam 0.5.2, Wood (2026, <em>Statistical Science</em>) for neighbourhood cross-validation. A test checks that every key a report can cite is in the shipped bibliography.</p></li>

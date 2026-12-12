@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="index.html">cdrgam.cli</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.5.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -108,6 +108,7 @@
 <div class="sourceCode" id="cb11"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="ex">cdrgam</span> run <span class="at">-P</span> brown <span class="at">-m</span> main <span class="at">-p</span> val <span class="at">-p</span> test</span>
 <span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="ex">cdrgam</span> run <span class="at">-P</span> val <span class="at">-m</span> <span class="st">'re:^natstor-(raw|log)-l[01]s[01]h[01]$'</span></span></code></pre></div>
 <p>Project, model, visualization, and comparison selectors accept exact names, <code>*</code> globs, and <code>re:</code>-prefixed regular expressions. Repeated values within one selector are combined, while different selector dimensions are conjunctive. When no project is selected, matching workloads are combined across projects; each model pattern need not occur in every project. If a prediction selector is not a model partition, it must exactly match a dataset definition. Downstream visualizations and comparisons request their fit and prediction dependencies automatically.</p>
+<p>On a Slurm root, <code>--cpus</code>, <code>--memory</code>, <code>--time</code>, <code>--partition</code>, and <code>--qos</code> override the configured worker resources, and <code>--gpus</code> requests GPUs for each worker, for example <code>--gpus 1</code> or <code>--gpus a100:1</code>. The core currently uses a visible GPU only for the traces of the exact outer Hessian of a sparse <code>gaulss</code> fit, when they do not fit in memory as dense matrices, as for fits with tens of thousands of coefficients.</p>
 <p>Fits classified as <code>Warning</code> or <code>Nonconverged</code> include <code>simplification-report.txt</code> and <code>simplification-report.yml</code> with ranked, diagnostic suggestions. Reporting does not change the fitted model. Set <code>autosimplify: true</code> in a model definition to permit eligible formula patches and fresh refits until the fit is healthy or the configured step limit is reached.</p>
 <p>Generated artifacts live under the project’s ignored <code>results/</code> directory. Prepare independently publishable sources and results with:</p>
 <div class="sourceCode" id="cb12"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="ex">cdrgam</span> publish brown <span class="at">--results</span> archive <span class="at">--archive</span> brown-results.tar.gz</span>

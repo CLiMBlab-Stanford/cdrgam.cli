@@ -30,7 +30,8 @@ cdrgam_cli_plan(projects = NULL, models = NULL, predictions = NULL,
 cdrgam_cli_run(projects = NULL, models = NULL, predictions = NULL,
   visualizations = NULL, comparisons = NULL, dry_run = FALSE,
   cpus = NULL, partition = NULL, memory = NULL, time = NULL,
-  scheduler_time = NULL, qos = NULL, cdrgam_root = NULL, tests = NULL)
+  scheduler_time = NULL, qos = NULL, cdrgam_root = NULL, tests = NULL,
+  gpus = NULL)
 
 cdrgam_cli_status(projects = NULL, cdrgam_root = NULL, pager = NULL,
   use_pager = TRUE)
@@ -90,6 +91,10 @@ find_cdrgam_project(project = NULL, cdrgam_root = NULL)
   \item{cpus, partition, memory, time, qos}{Optional Slurm worker resource
   overrides. \code{partition} also applies to a newly submitted root
   scheduler.}
+  \item{gpus}{Optional GPUs per Slurm worker, as a count or
+  \code{TYPE:COUNT}, requested with \code{--gres=gpu:}. The core uses a GPU
+  it can see for operations that cdrgam runs on a GPU. The root scheduler never
+  requests GPUs.}
   \item{scheduler_time}{Optional root scheduler time-limit override. Worker
   time remains controlled by \code{time}.}
   \item{work}{Whether to select private work attempts for cleanup.}

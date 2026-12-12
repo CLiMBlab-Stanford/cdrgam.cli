@@ -338,9 +338,43 @@
     })
 }
 
+# The yaml package reads a `null` mapping key as an empty name, which drops
+# fields named `null`, such as a test's null value. Nulls are read as a
+# sentinel string instead, then restored: as the name `null` when they are a
+# key, and as NULL when they are a value.
+.cdrgam_cli_yaml_null <- '\001cdrgam-yaml-null\001'
+
+.cdrgam_cli_restore_yaml_null <- function(value) {
+    sentinel <- .cdrgam_cli_yaml_null
+    if (is.character(value) && sentinel %in% value) {
+        if (length(value) == 1L) return(NULL)
+        return(lapply(value, function(item) {
+            if (identical(item, sentinel)) NULL else item
+        }))
+    }
+    if (!is.list(value)) return(value)
+    names <- names(value)
+    for (index in seq_along(value)) {
+        restored <- .cdrgam_cli_restore_yaml_null(value[[index]])
+        if (is.null(restored)) {
+            value[index] <- list(NULL)
+        } else {
+            value[[index]] <- restored
+        }
+    }
+    if (!is.null(names)) {
+        names[names == sentinel] <- 'null'
+        names(value) <- names
+    }
+    value
+}
+
 .cdrgam_cli_read_yaml <- function(path) {
     tryCatch(
-        yaml::read_yaml(path, eval.expr=FALSE),
+        .cdrgam_cli_restore_yaml_null(yaml::read_yaml(
+            path, eval.expr=FALSE,
+            handlers=list('null'=function(value) .cdrgam_cli_yaml_null)
+        )),
         error=function(error) .cdrgam_cli_abort(paste0(
             path, ': ', conditionMessage(error)
         ))

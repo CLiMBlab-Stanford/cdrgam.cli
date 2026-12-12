@@ -650,6 +650,19 @@ stopifnot(
     identical(validated_multiline$formula, validated_single_line$formula),
     !grepl('\n', validated_multiline$formula, fixed=TRUE)
 )
+# A model-level history cap is a validated IRF default passed to the core.
+validate_model <- getFromNamespace('.cdrgam_cli_validate_model', 'cdrgam.cli')
+capped_model <- single_line_model
+capped_model$max_events <- 4L
+stopifnot(identical(validate_model(capped_model, 'capped.yml')$max_events, 4L),
+    'max_events' %in% getFromNamespace(
+        '.cdrgam_cli_irf_default_keys', 'cdrgam.cli'))
+for (invalid in list(0L, 2.5, 'four')) {
+    invalid_cap <- capped_model
+    invalid_cap$max_events <- invalid
+    stopifnot(inherits(try(validate_model(invalid_cap, 'invalid-cap.yml'),
+        silent=TRUE), 'try-error'))
+}
 uncentered_model <- single_line_model
 uncentered_model$fit$center_predictors <- FALSE
 stopifnot(identical(getFromNamespace('.cdrgam_cli_validate_model', 'cdrgam.cli')(

@@ -188,6 +188,13 @@ is not a model partition, it must exactly match a dataset definition.
 Downstream visualizations and comparisons request their fit and prediction
 dependencies automatically.
 
+On a Slurm root, `--cpus`, `--memory`, `--time`, `--partition`, and `--qos`
+override the configured worker resources, and `--gpus` requests GPUs for each
+worker, for example `--gpus 1` or `--gpus a100:1`. The core currently uses a
+visible GPU only for the traces of the exact outer Hessian of a sparse
+`gaulss` fit, when they do not fit in memory as dense matrices, as for fits
+with tens of thousands of coefficients.
+
 Fits classified as `Warning` or `Nonconverged` include
 `simplification-report.txt` and `simplification-report.yml` with ranked,
 diagnostic suggestions. Reporting does not change the fitted model. Set

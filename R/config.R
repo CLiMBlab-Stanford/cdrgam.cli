@@ -282,7 +282,7 @@
 )
 
 .cdrgam_cli_irf_default_keys <- c(
-    'knots_l', 'k_l', 'k_t', 'k_p', 'bs_l', 'bs_t', 'bs_p'
+    'max_events', 'knots_l', 'k_l', 'k_t', 'k_p', 'bs_l', 'bs_t', 'bs_p'
 )
 
 .cdrgam_cli_autosimplify_actions <- c(
@@ -354,6 +354,15 @@
                 !is.finite(dimension) || dimension < 3 ||
                 dimension != as.integer(dimension)) {
             .cdrgam_cli_abort(paste0(field, ' must be an integer of at least 3'))
+        }
+    }
+    if ('max_events' %in% names(value) && !is.null(value$max_events)) {
+        cap <- value$max_events
+        if (!is.numeric(cap) || length(cap) != 1L || !is.finite(cap) ||
+                cap < 1 || cap != round(cap)) {
+            .cdrgam_cli_abort(paste0(
+                path, ': max_events must be a positive integer'
+            ))
         }
     }
     for (field in intersect(c('k_l', 'k_t'), names(value))) {

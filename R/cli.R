@@ -330,18 +330,28 @@
             'Cancel selected active Slurm workers and prevent selected queued',
             'work from being claimed. Definitions, results, logs, and',
             'checkpoints are retained; run the selection again to resume it.',
-            'Use --scheduler to stop an idle root scheduler.'
+            'Use --scheduler to stop the root scheduler; with --force it also',
+            'cancels active workers. A scheduler that ends any other way, such',
+            'as by scancel, is resubmitted by the next worker that cannot',
+            'reach it.'
         ),
         options=c(selectors, list(.cdrgam_cli_option(
-            'force', 'Record the stop after the root scheduler has become unreachable.',
+            'force', paste(
+                'Record the stop after the root scheduler has become',
+                'unreachable; with --scheduler, also cancel active workers.'
+            ),
             arity='flag'
         ), .cdrgam_cli_option(
-            'scheduler', 'Stop the idle root scheduler instead of selected work.',
+            'scheduler', paste(
+                'Stop the root scheduler instead of selected work, so that',
+                'workers do not resubmit it.'
+            ),
             arity='flag'
         ))),
         examples=c(
             'cdrgam stop -P brown -m main',
             'cdrgam stop --scheduler',
+            'cdrgam stop --scheduler --force',
             'cdrgam stop -P brown -m main -p test'
         ),
         handler='stop'

@@ -257,6 +257,61 @@ stopifnot(
 )
 unlink(scheduler_root, recursive=TRUE)
 
+# A worker resubmits a scheduler that ended without a deliberate stop, and
+# leaves a stopped or still active scheduler alone. The fake Slurm commands
+# are shell scripts.
+if (.Platform$OS.type != 'windows') local({
+recovery_root <- tempfile('cdrgam-recovery-')
+dir.create(file.path(recovery_root, '.cdrgam', 'locks'), recursive=TRUE)
+recovery_bin <- file.path(recovery_root, 'bin')
+dir.create(recovery_bin)
+submitted_log <- file.path(recovery_root, 'submitted')
+active_jobs <- file.path(recovery_root, 'active')
+writeLines(c('#!/bin/sh', paste('echo submitted >>', shQuote(submitted_log)),
+    'echo 222'), file.path(recovery_bin, 'sbatch'))
+writeLines(c('#!/bin/sh', paste('cat', shQuote(active_jobs), '2>/dev/null; exit 0')),
+    file.path(recovery_bin, 'squeue'))
+Sys.chmod(file.path(recovery_bin, c('sbatch', 'squeue')), mode='0755')
+recovery_options <- options(
+    cdrgam.cli.sbatch=file.path(recovery_bin, 'sbatch'),
+    cdrgam.cli.squeue=file.path(recovery_bin, 'squeue')
+)
+recovery_configuration <- list(cdrgam_root=recovery_root,
+    slurm_partition='p', slurm_account='a')
+recovery_metadata <- file.path(recovery_root, '.cdrgam', 'scheduler.yml')
+recover <- internal('.cdrgam_cli_recover_scheduler')
+write_scheduler <- function(state) yaml::write_yaml(list(schema=1L,
+    state=state, job_id='111', resources=internal(
+        '.cdrgam_cli_scheduler_resources')(recovery_configuration)),
+    recovery_metadata)
+submissions <- function() length(readLines(submitted_log, warn=FALSE))
+write_scheduler('stopped')
+stopifnot(!recover(recovery_configuration), !file.exists(submitted_log))
+write_scheduler('running')
+writeLines('111', active_jobs)
+stopifnot(!recover(recovery_configuration), !file.exists(submitted_log))
+unlink(active_jobs)
+stopifnot(recover(recovery_configuration), submissions() == 1L)
+recovered <- yaml::read_yaml(recovery_metadata)
+stopifnot(identical(as.character(recovered$job_id), '222'),
+    identical(recovered$state, 'submitted'))
+options(recovery_options)
+unlink(recovery_root, recursive=TRUE)
+})
+
+# A request made after a worker claimed its item replaces that attempt, so
+# the attempt's time-limit exit returns the item to the queue.
+rerequested <- internal('.cdrgam_cli_rerequested_after_claim')
+stopifnot(
+    rerequested('2026-12-13T15:09:00-0800', '2026-12-11T23:58:00-0800'),
+    !rerequested('2026-12-11T23:51:00-0800', '2026-12-11T23:58:00-0800'),
+    !rerequested('2026-12-13T15:09:00-0800', '2026-12-13T15:09:00-0800'),
+    rerequested('2026-12-13T23:09:00+0000', '2026-12-13T15:08:00-0800'),
+    !rerequested(NULL, '2026-12-11T23:58:00-0800'),
+    !rerequested('2026-12-13T15:09:00-0800', NULL),
+    !rerequested('not a time', '2026-12-11T23:58:00-0800')
+)
+
 # A worker GPU request becomes a gres directive; the scheduler drops it.
 gpu_configuration <- list(slurm_partition='p', slurm_account='a')
 gpu_resources <- internal('.cdrgam_cli_resource_configuration')(
@@ -277,3 +332,18 @@ for (invalid in c('0', 'two', 'a100:', '1 ')) {
 }
 
 cat('cli: ok\n')
+
+# Slurm status queries stop a wrapper's children on timeout, so an orphaned
+# child cannot hold the output open, and report what was printed before it.
+if (.Platform$OS.type != 'windows') local({
+    run <- internal('.cdrgam_cli_process_run')
+    elapsed <- system.time(result <- run(
+        'sh', c('-c', 'echo partial; sleep 30'), timeout=1000, cleanup_tree=TRUE
+    ))[['elapsed']]
+    stopifnot(elapsed < 10, isTRUE(result$timeout), result$stdout == 'partial\n')
+    result <- run('sh', c('-c', 'echo out; echo err >&2; exit 3'),
+        timeout=5000, cleanup_tree=TRUE)
+    stopifnot(identical(result$status, 3L), result$stdout == 'out\n',
+        result$stderr == 'err\n', !isTRUE(result$timeout))
+    stopifnot(is.null(run(tempfile(), timeout=1000, cleanup_tree=TRUE)))
+})

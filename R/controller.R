@@ -195,6 +195,20 @@
 # work item. Returns the failure message, or NULL to return the item to the
 # queue. Deterministic job failures fail immediately; other exits, including
 # preemption and unknown states, fail after repeated consecutive exits.
+# Whether an item was requested again after a worker claimed it. Both
+# times are `.cdrgam_cli_timestamp()` strings; a running worker's
+# `updated_at` is its claim time. A worker that ends without publishing
+# then returns the item to the queue instead of failing the newer request.
+.cdrgam_cli_rerequested_after_claim <- function(requested_at, claimed_at) {
+    parse <- function(value) {
+        if (is.null(value) || !length(value) || is.na(value[[1L]])) return(NA)
+        as.POSIXct(value[[1L]], format='%Y-%m-%dT%H:%M:%S%z')
+    }
+    requested <- parse(requested_at)
+    claimed <- parse(claimed_at)
+    !is.na(requested) && !is.na(claimed) && requested > claimed
+}
+
 .cdrgam_cli_worker_exit_failure <- function(job_id, state, exits,
         limit=.cdrgam_cli_worker_exit_limit) {
     reason <- switch(
@@ -293,6 +307,8 @@
     stopped <- character()
     # Consecutive worker exits without a published artifact, by work key.
     exit_counts <- list()
+    # Latest request submission time, by work key.
+    requested_at <- list()
     shutdown <- FALSE
     workers <- .cdrgam_cli_registry_active_workers(configuration)
     known_request_files <- character()
@@ -327,7 +343,14 @@
             names(submitted$graph$items),
             .cdrgam_cli_registry_request_keys(configuration, request_id)
         )
+        submitted_at <- .cdrgam_cli_null(submitted$submitted_at,
+            format(file.mtime(request_file), '%Y-%m-%dT%H:%M:%S%z'))
         for (key in request_keys) {
+            latest <- requested_at[[key]]
+            if (is.null(latest) ||
+                    !.cdrgam_cli_rerequested_after_claim(latest, submitted_at)) {
+                requested_at[[key]] <<- submitted_at
+            }
             item <- submitted$graph$items[[key]]
             items[[key]] <<- item
             contexts[[key]] <<- list(
@@ -638,6 +661,20 @@
                         # The user stopped this item; its cancelled worker must
                         # not return it to the queue.
                         exit_counts[[key]] <- NULL
+                    } else if (.cdrgam_cli_rerequested_after_claim(
+                            requested_at[[key]], worker$updated_at)) {
+                        # A request made after this attempt started, often
+                        # with new resources, replaces it rather than
+                        # inheriting its failure.
+                        exit_counts[[key]] <- NULL
+                        .cdrgam_cli_registry_reclaim_attempts(
+                            configuration, items, key,
+                            paste(
+                                'Slurm worker exited before publishing; the work',
+                                'was requested again after this attempt started',
+                                'and was returned to the queue'
+                            )
+                        )
                     } else {
                         exit_state <- if (is.null(exit_states)) NA_character_ else {
                             unname(exit_states[as.character(worker$job_id)])

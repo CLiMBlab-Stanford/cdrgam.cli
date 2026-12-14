@@ -114,7 +114,7 @@
     if (!length(squeue) || !nzchar(squeue)) return(NULL)
     arguments <- c('-h', '-j', paste(job_ids, collapse=','), '-o', '%i')
     result <- .cdrgam_cli_process_run(
-        squeue, arguments, timeout=2000
+        squeue, arguments, timeout=2000, cleanup_tree=TRUE
     )
     if (is.null(result) || isTRUE(result$timeout)) return(NULL)
     # The controller holds every pending and running job, so a job it does not
@@ -155,7 +155,7 @@
         sacct,
         c('-n', '-X', '-P', '-j', paste(job_ids, collapse=','),
             '--format=JobID,State'),
-        timeout=5000
+        timeout=5000, cleanup_tree=TRUE
     )
     if (is.null(result) || !identical(result$status, 0L) || isTRUE(result$timeout)) {
         return(NULL)
@@ -179,7 +179,7 @@
     for (job_id in job_ids) {
         result <- .cdrgam_cli_process_run(
             scontrol, c('-o', 'show', 'job', job_id),
-            timeout=5000
+            timeout=5000, cleanup_tree=TRUE
         )
         if (is.null(result) || isTRUE(result$timeout)) return(NULL)
         if (!identical(result$status, 0L)) next

@@ -1,9 +1,9 @@
 # cdrgam.cli 0.6.1
 
 - The root scheduler no longer grows in memory while workers run. It polled
-  `squeue` every 2 seconds with process-tree cleanup, which leaked about
-  50 MB an hour, and the scheduler ran out of its 1 GB within a day. Slurm
-  queries now stop only the command they started on timeout.
+  `squeue` every 2 seconds through processx's process-tree cleanup, which
+  leaked about 50 MB an hour, and the scheduler ran out of its 1 GB within a
+  day. Slurm queries now inspect the process tree only on timeout.
 
 - A work item requested again after a Slurm worker claimed it returns to
   the queue when that worker ends without publishing, even for a time limit

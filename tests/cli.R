@@ -258,7 +258,9 @@ stopifnot(
 unlink(scheduler_root, recursive=TRUE)
 
 # A worker resubmits a scheduler that ended without a deliberate stop, and
-# leaves a stopped or still active scheduler alone.
+# leaves a stopped or still active scheduler alone. The fake Slurm commands
+# are shell scripts.
+if (.Platform$OS.type != 'windows') local({
 recovery_root <- tempfile('cdrgam-recovery-')
 dir.create(file.path(recovery_root, '.cdrgam', 'locks'), recursive=TRUE)
 recovery_bin <- file.path(recovery_root, 'bin')
@@ -295,6 +297,7 @@ stopifnot(identical(as.character(recovered$job_id), '222'),
     identical(recovered$state, 'submitted'))
 options(recovery_options)
 unlink(recovery_root, recursive=TRUE)
+})
 
 # A request made after a worker claimed its item replaces that attempt, so
 # the attempt's time-limit exit returns the item to the queue.
@@ -330,23 +333,17 @@ for (invalid in c('0', 'two', 'a100:', '1 ')) {
 
 cat('cli: ok\n')
 
-# Slurm status queries run every few seconds in the root scheduler. Process
-# tree cleanup leaks memory per call in processx, so the queries do not use it.
-local({
-    ns <- asNamespace('cdrgam.cli')
-    original <- get('.cdrgam_cli_process_run', envir=ns)
-    on.exit(assignInNamespace('.cdrgam_cli_process_run', original, 'cdrgam.cli'))
-    calls <- list()
-    assignInNamespace('.cdrgam_cli_process_run', function(command, arguments, ...) {
-        calls[[length(calls) + 1L]] <<- list(...)
-        list(status=0L, stdout='', stderr='', timeout=FALSE)
-    }, 'cdrgam.cli')
-    old <- options(cdrgam.cli.squeue='squeue', cdrgam.cli.sacct='sacct',
-        cdrgam.cli.scontrol='scontrol')
-    on.exit(options(old), add=TRUE)
-    ns$.cdrgam_cli_slurm_active_many('1')
-    ns$.cdrgam_cli_sacct_states('1')
-    ns$.cdrgam_cli_scontrol_states('1')
-    stopifnot(length(calls) >= 3L)
-    stopifnot(all(vapply(calls, function(x) !isTRUE(x$cleanup_tree), logical(1))))
+# Slurm status queries stop a wrapper's children on timeout, so an orphaned
+# child cannot hold the output open, and report what was printed before it.
+if (.Platform$OS.type != 'windows') local({
+    run <- internal('.cdrgam_cli_process_run')
+    elapsed <- system.time(result <- run(
+        'sh', c('-c', 'echo partial; sleep 30'), timeout=1000, cleanup_tree=TRUE
+    ))[['elapsed']]
+    stopifnot(elapsed < 10, isTRUE(result$timeout), result$stdout == 'partial\n')
+    result <- run('sh', c('-c', 'echo out; echo err >&2; exit 3'),
+        timeout=5000, cleanup_tree=TRUE)
+    stopifnot(identical(result$status, 3L), result$stdout == 'out\n',
+        result$stderr == 'err\n', !isTRUE(result$timeout))
+    stopifnot(is.null(run(tempfile(), timeout=1000, cleanup_tree=TRUE)))
 })

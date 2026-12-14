@@ -216,6 +216,13 @@
         command, arguments=character(), timeout=Inf, stdin=NULL,
         stdout='|', stderr='|', cleanup_tree=FALSE
 ) {
+    if (cleanup_tree && is.finite(timeout) && is.null(stdin) &&
+            identical(stdout, '|') && identical(stderr, '|')) {
+        return(tryCatch(
+            .cdrgam_cli_process_run_tree(command, arguments, timeout),
+            error=function(error) NULL
+        ))
+    }
     tryCatch(
         processx::run(
             command, arguments, error_on_status=FALSE, timeout=timeout,
@@ -223,6 +230,43 @@
             cleanup_tree=cleanup_tree, windows_hide_window=TRUE
         ),
         error=function(error) NULL
+    )
+}
+
+# Runs a command and stops it with its descendants on timeout, so a wrapper
+# script's children cannot hold its output open. processx::run() with
+# cleanup_tree=TRUE does the same but leaks about 1 KB on every call, which
+# grows the long-lived root scheduler that polls Slurm every few seconds.
+# Here the process tree is inspected only when the timeout expires.
+.cdrgam_cli_process_run_tree <- function(command, arguments, timeout) {
+    process <- processx::process$new(
+        command, arguments, stdout='|', stderr='|', cleanup=TRUE,
+        windows_hide_window=TRUE
+    )
+    started <- Sys.time()
+    stdout <- character()
+    stderr <- character()
+    timed_out <- FALSE
+    repeat {
+        remaining <- timeout -
+            1000 * as.numeric(difftime(Sys.time(), started, units='secs'))
+        if (remaining <= 0) {
+            timed_out <- TRUE
+            process$kill_tree()
+            break
+        }
+        process$poll_io(as.integer(ceiling(min(200, remaining))))
+        stdout <- c(stdout, process$read_output())
+        stderr <- c(stderr, process$read_error())
+        if (!process$is_incomplete_output() && !process$is_incomplete_error()) break
+    }
+    process$wait(1000)
+    if (process$is_alive()) process$kill()
+    list(
+        status=process$get_exit_status(),
+        stdout=paste(stdout, collapse=''),
+        stderr=paste(stderr, collapse=''),
+        timeout=timed_out
     )
 }
 

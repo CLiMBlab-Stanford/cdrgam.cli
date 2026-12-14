@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="index.html">cdrgam.cli</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,6 +50,7 @@
 <div class="page-header"><h1 id="cdrgamcli">cdrgam.cli<a class="anchor" aria-label="anchor" href="#cdrgamcli"></a>
 </h1></div>
 <p><code>cdrgam.cli</code> manages named projects and dependency-ordered CDR-GAM workloads. One harness instance is a root directory containing its site configuration, projects, registry, scheduler metadata, and other private state. The root has a global concurrency limit and optional Slurm defaults. The same commands run serially on a local machine or submit work through a shared Slurm scheduler and generic worker pool. A Slurm worker exits after five consecutive minutes without ready work; the scheduler submits another worker when later work becomes ready.</p>
+<p>If the scheduler ends without being stopped, for example when Slurm cancels it or it runs out of memory, the next worker that cannot reach it for 30 seconds resubmits it with the same resources, and the new scheduler resumes the queued work. <code>cdrgam stop --scheduler</code> stops it so that workers do not resubmit it; add <code>--force</code> to cancel active workers as well. Cancelling the scheduler job directly counts as an unplanned end.</p>
 <div class="section level2">
 <h2 id="documentation">Documentation<a class="anchor" aria-label="anchor" href="#documentation"></a>
 </h2>

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">cdrgam.cli</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,6 +32,13 @@
       <small>Source: <a href="https://github.com/CLiMBlab-Stanford/cdrgam.cli/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.6.1" id="cdrgamcli-061">cdrgam.cli 0.6.1<a class="anchor" aria-label="anchor" href="#cdrgamcli-061"></a></h2>
+<ul><li><p>The root scheduler no longer grows in memory while workers run. It polled <code>squeue</code> every 2 seconds through processx’s process-tree cleanup, which leaked about 50 MB an hour, and the scheduler ran out of its 1 GB within a day. Slurm queries now inspect the process tree only on timeout.</p></li>
+<li><p>A work item requested again after a Slurm worker claimed it returns to the queue when that worker ends without publishing, even for a time limit or memory exit. Before, a new scheduler that reconciled the old worker marked the item failed and dropped the newer request, for example one that raised <code>--time</code> for the same fit.</p></li>
+<li><p>A worker that cannot reach the root scheduler for 30 seconds resubmits it with the same resources when it ended without being stopped, for example after Slurm cancelled it or it ran out of memory. Before, workers exited and queued work waited for the next <code>cdrgam run</code>, while finished items still showed as running.</p></li>
+<li><p><code>cdrgam stop --scheduler</code> records the stop under the scheduler submission lock before cancelling any job, so workers do not resubmit a stopped scheduler. Without <code>--force</code> it refuses while workers are active, and ignores registry entries for workers whose Slurm jobs have ended.</p></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.6.0" id="cdrgamcli-060">cdrgam.cli 0.6.0<a class="anchor" aria-label="anchor" href="#cdrgamcli-060"></a></h2>
 <ul><li><p><code>cdrgam run --gpus GPUS</code> requests GPUs for each Slurm worker, as a count or <code>TYPE:COUNT</code>, through <code>--gres=gpu:</code>. The core currently uses a visible GPU only for the traces of the exact outer Hessian of a sparse <code>gaulss</code> fit, when they do not fit in memory as dense matrices. The root scheduler never requests GPUs.</p></li>

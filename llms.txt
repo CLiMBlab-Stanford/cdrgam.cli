@@ -9,6 +9,14 @@ work through a shared Slurm scheduler and generic worker pool. A Slurm
 worker exits after five consecutive minutes without ready work; the
 scheduler submits another worker when later work becomes ready.
 
+If the scheduler ends without being stopped, for example when Slurm
+cancels it or it runs out of memory, the next worker that cannot reach
+it for 30 seconds resubmits it with the same resources, and the new
+scheduler resumes the queued work. `cdrgam stop --scheduler` stops it so
+that workers do not resubmit it; add `--force` to cancel active workers
+as well. Cancelling the scheduler job directly counts as an unplanned
+end.
+
 ## Documentation
 
 The reference manual is at

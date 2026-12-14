@@ -303,6 +303,20 @@ cdrgam_cli_plan <- function(
     worker_job_ids <- if (isTRUE(force)) {
         .cdrgam_cli_registry_active_worker_job_ids(configuration)
     } else character()
+    registered <- .cdrgam_cli_registry_active_worker_job_ids(configuration)
+    running <- if (length(registered)) {
+        active <- .cdrgam_cli_slurm_active_many(registered)
+        registered[!vapply(as.character(registered), function(job_id) {
+            identical(unname(active[job_id]), FALSE)
+        }, logical(1))]
+    } else character()
+    if (!isTRUE(force) && length(running)) {
+        .cdrgam_cli_abort(paste(
+            'Cannot stop the root scheduler while workers are active. Use',
+            '--force to cancel them as well; cancelling the scheduler job',
+            'alone lets a worker resubmit it.'
+        ))
+    }
     endpoint <- .cdrgam_cli_controller_read(configuration)
     stopped <- FALSE
     if (!is.null(endpoint)) {
@@ -313,21 +327,29 @@ cdrgam_cli_plan <- function(
             TRUE
         }, error=function(error) FALSE)))
     }
-    metadata_path <- file.path(configuration$cdrgam_root, '.cdrgam', 'scheduler.yml')
-    metadata <- tryCatch(.cdrgam_cli_read_yaml(metadata_path), error=function(error) NULL)
-    if (!stopped) {
-        if (!isTRUE(force)) {
-            .cdrgam_cli_abort(paste(
-                'Could not confirm root scheduler shutdown. Use --force only',
-                'after confirming that cancelling its Slurm job is appropriate.'
-            ))
-        }
-        if (!is.null(metadata$job_id)) .cdrgam_cli_scancel(metadata$job_id)
+    if (!stopped && !isTRUE(force)) {
+        .cdrgam_cli_abort(paste(
+            'Could not confirm root scheduler shutdown. Use --force only',
+            'after confirming that cancelling its Slurm job is appropriate.'
+        ))
     }
-    if (!is.null(metadata)) {
-        metadata$state <- 'stopped'
-        metadata$stopped_at <- .cdrgam_cli_timestamp()
-        .cdrgam_cli_write_yaml(metadata, metadata_path)
+    # The stop is recorded under the submission lock before any job is
+    # cancelled, so a worker that loses the scheduler cannot resubmit it.
+    metadata_path <- file.path(configuration$cdrgam_root, '.cdrgam', 'scheduler.yml')
+    lock_path <- file.path(configuration$cdrgam_root, '.cdrgam', 'locks',
+        'scheduler.lock')
+    metadata <- .cdrgam_cli_with_lock(lock_path, {
+        metadata <- tryCatch(.cdrgam_cli_read_yaml(metadata_path),
+            error=function(error) NULL)
+        if (!is.null(metadata)) {
+            metadata$state <- 'stopped'
+            metadata$stopped_at <- .cdrgam_cli_timestamp()
+            .cdrgam_cli_write_yaml(metadata, metadata_path)
+        }
+        metadata
+    })
+    if (!stopped && !is.null(metadata$job_id)) {
+        .cdrgam_cli_scancel(metadata$job_id)
     }
     if (isTRUE(force)) .cdrgam_cli_scancel(worker_job_ids)
     invisible(TRUE)

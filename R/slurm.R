@@ -192,6 +192,32 @@
     })
 }
 
+# Resubmits the root scheduler when it ended without a deliberate stop: its
+# metadata still says it was submitted or running, but Slurm no longer has
+# its job. A stop records `stopped` under the same lock, so a scheduler that
+# was stopped deliberately is never restarted. Returns whether a scheduler
+# was submitted.
+.cdrgam_cli_recover_scheduler <- function(configuration) {
+    private <- file.path(configuration$cdrgam_root, '.cdrgam')
+    lock_path <- file.path(private, 'locks', 'scheduler.lock')
+    .cdrgam_cli_with_lock(lock_path, {
+        metadata_path <- file.path(private, 'scheduler.yml')
+        existing <- tryCatch(.cdrgam_cli_read_yaml(metadata_path),
+            error=function(error) NULL)
+        if (is.null(existing) || is.null(existing$job_id) ||
+                !(existing$state %in% c('submitted', 'running')) ||
+                !identical(.cdrgam_cli_slurm_active(existing$job_id), FALSE)) {
+            return(FALSE)
+        }
+        resources <- .cdrgam_cli_null(existing$resources,
+            .cdrgam_cli_scheduler_resources(configuration))
+        .cdrgam_cli_submit_scheduler_unlocked(
+            configuration, private, resources, list()
+        )
+        TRUE
+    })
+}
+
 .cdrgam_cli_submit_scheduler_unlocked <- function(
         configuration, private, resources, overrides
 ) {
@@ -332,8 +358,13 @@
         host=controller_host, port=as.integer(controller_port), token=controller_token
     )
     configuration <- .cdrgam_cli_site(create_root=TRUE)
+    # An unreachable scheduler gets 30 seconds to hand off to a replacement.
+    # After that the worker resubmits it if it ended without a deliberate
+    # stop, then keeps waiting until the handoff timeout. A worker that gives
+    # up exits; the replacement reconciles its attempt from the registry.
     controller_call <- function(message, handoff_timeout=300) {
         started <- Sys.time()
+        recovery_checked <- FALSE
         repeat {
             response <- tryCatch(
                 .cdrgam_cli_controller_call(endpoint, message, retries=2L),
@@ -343,6 +374,20 @@
             replacement <- .cdrgam_cli_controller_read(configuration)
             if (!is.null(replacement)) endpoint <<- replacement
             elapsed <- as.numeric(difftime(Sys.time(), started, units='secs'))
+            if (!recovery_checked && elapsed >= min(30, handoff_timeout / 2)) {
+                recovery_checked <- TRUE
+                recovered <- tryCatch(
+                    .cdrgam_cli_recover_scheduler(configuration),
+                    error=function(error) {
+                        .cdrgam_cli_worker_event(worker_id, 'SCHEDULER_RECOVERY_FAILED',
+                            conditionMessage(error))
+                        FALSE
+                    }
+                )
+                if (isTRUE(recovered)) {
+                    .cdrgam_cli_worker_event(worker_id, 'SCHEDULER_RESUBMITTED')
+                }
+            }
             if (elapsed >= handoff_timeout) stop(response)
             Sys.sleep(1)
         }

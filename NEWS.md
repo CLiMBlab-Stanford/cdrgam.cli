@@ -1,3 +1,27 @@
+# cdrgam.cli 0.6.1
+
+- The root scheduler no longer grows in memory while workers run. It polled
+  `squeue` every 2 seconds with process-tree cleanup, which leaked about
+  50 MB an hour, and the scheduler ran out of its 1 GB within a day. Slurm
+  queries now stop only the command they started on timeout.
+
+- A work item requested again after a Slurm worker claimed it returns to
+  the queue when that worker ends without publishing, even for a time limit
+  or memory exit. Before, a new scheduler that reconciled the old worker
+  marked the item failed and dropped the newer request, for example one
+  that raised `--time` for the same fit.
+
+- A worker that cannot reach the root scheduler for 30 seconds resubmits it
+  with the same resources when it ended without being stopped, for example
+  after Slurm cancelled it or it ran out of memory. Before, workers exited
+  and queued work waited for the next `cdrgam run`, while finished items
+  still showed as running.
+
+- `cdrgam stop --scheduler` records the stop under the scheduler submission
+  lock before cancelling any job, so workers do not resubmit a stopped
+  scheduler. Without `--force` it refuses while workers are active, and
+  ignores registry entries for workers whose Slurm jobs have ended.
+
 # cdrgam.cli 0.6.0
 
 - `cdrgam run --gpus GPUS` requests GPUs for each Slurm worker, as a count or

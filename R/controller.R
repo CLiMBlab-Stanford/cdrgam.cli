@@ -15,7 +15,26 @@
     value
 }
 
-.cdrgam_cli_controller_call <- function(endpoint, message, retries=10L) {
+# A worker reports each claimed item before it claims again, so a claim from
+# a worker that still holds an item means the reply to its earlier claim was
+# lost. It gets the same assignment back, so a retry does not leave the
+# earlier attempt held by no worker. Returns NULL when the held item has
+# ended or the scheduler has no record of the assignment.
+.cdrgam_cli_repeated_assignment <- function(worker, ended, item_complete) {
+    key <- worker$current_work_key
+    assignment <- worker$assignment
+    if (is.null(key) || is.null(assignment) ||
+            !identical(assignment$work_key, key) || key %in% ended ||
+            isTRUE(item_complete(key))) {
+        return(NULL)
+    }
+    assignment
+}
+
+# The timeout, in seconds, covers connecting and waiting for the reply.
+# Workers pass a longer one: a claim can wait behind other workers' messages,
+# which the scheduler handles one at a time.
+.cdrgam_cli_controller_call <- function(endpoint, message, retries=10L, timeout=5) {
     message$token <- endpoint$token
     last_error <- NULL
     for (attempt in seq_len(retries)) {
@@ -23,7 +42,7 @@
         result <- tryCatch({
             connection <- socketConnection(
                 host=endpoint$host, port=as.integer(endpoint$port),
-                open='a+b', blocking=TRUE, timeout=5
+                open='a+b', blocking=TRUE, timeout=timeout
             )
             serialize(message, connection)
             flush(connection)
@@ -309,6 +328,8 @@
     exit_counts <- list()
     # Latest request submission time, by work key.
     requested_at <- list()
+    # Keys of items found complete; see item_complete().
+    completed <- new.env(parent=emptyenv())
     shutdown <- FALSE
     workers <- .cdrgam_cli_registry_active_workers(configuration)
     known_request_files <- character()
@@ -346,6 +367,9 @@
         submitted_at <- .cdrgam_cli_null(submitted$submitted_at,
             format(file.mtime(request_file), '%Y-%m-%dT%H:%M:%S%z'))
         for (key in request_keys) {
+            if (exists(key, envir=completed, inherits=FALSE)) {
+                rm(list=key, envir=completed)
+            }
             latest <- requested_at[[key]]
             if (is.null(latest) ||
                     !.cdrgam_cli_rerequested_after_claim(latest, submitted_at)) {
@@ -398,11 +422,18 @@
     last_reconcile <- Sys.time()
     last_scan <- Sys.time()
 
+    # A published artifact stays complete, so each item is checked on disk
+    # until it is found complete. Claims and the blocked-item check run often
+    # and would otherwise read every artifact's manifest each time. A new
+    # request for an item checks it again.
     item_complete <- function(key) {
+        if (isTRUE(completed[[key]])) return(TRUE)
         item <- items[[key]]
-        !is.null(item) && .cdrgam_cli_complete_artifact(
+        complete <- !is.null(item) && .cdrgam_cli_complete_artifact(
             item$output, item$identity, verify_hashes=FALSE
         )
+        if (complete) assign(key, TRUE, envir=completed)
+        complete
     }
     ready_keys <- function(resource_key=NULL) {
         assigned <- vapply(workers, function(worker) {
@@ -453,7 +484,20 @@
                 worker <- workers[[message$worker_id]]
                 if (is.null(worker) || !identical(worker$resource_key, message$resource_key)) {
                     response <- list(ok=FALSE, error='Scheduler does not recognize this worker')
+                } else if (!is.null(repeated <- .cdrgam_cli_repeated_assignment(
+                        worker, c(failed, stopped), item_complete))) {
+                    response <- c(response, repeated)
                 } else {
+                    if (!is.null(worker$current_work_key)) {
+                        .cdrgam_cli_registry_reclaim_attempts(
+                            configuration, items, worker$current_work_key, paste(
+                                'The worker claimed new work without reporting',
+                                'this attempt; it was returned to the queue'
+                            )
+                        )
+                        worker$current_work_key <- NULL
+                        worker$assignment <- NULL
+                    }
                     candidates <- ready_keys(message$resource_key)
                     # Skip items another job is already running; they stay
                     # queued and are offered again once that job finishes.
@@ -493,10 +537,13 @@
                             .cdrgam_cli_registry_attempt(configuration, item, submission)
                             .cdrgam_cli_registry_state(configuration, item, 'running')
                             .cdrgam_cli_registry_worker(configuration, worker)
-                            response$action <- 'run'
-                            response$work_key <- key
-                            response$request_file <- contexts[[key]]$request_file
-                            response$attempt <- attempt
+                            worker$assignment <- list(
+                                action='run', work_key=key,
+                                request_file=contexts[[key]]$request_file,
+                                attempt=attempt
+                            )
+                            workers[[message$worker_id]] <- worker
+                            response <- c(response, worker$assignment)
                         }
                     } else {
                         unfinished <- setdiff(names(items), c(failed, stopped))
@@ -595,6 +642,7 @@
                     }
                     worker$status <- 'idle'
                     worker$current_work_key <- NULL
+                    worker$assignment <- NULL
                     worker$updated_at <- .cdrgam_cli_timestamp()
                     workers[[message$worker_id]] <- worker
                     .cdrgam_cli_registry_worker(configuration, worker)

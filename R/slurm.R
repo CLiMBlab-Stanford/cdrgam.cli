@@ -367,7 +367,7 @@
         recovery_checked <- FALSE
         repeat {
             response <- tryCatch(
-                .cdrgam_cli_controller_call(endpoint, message, retries=2L),
+                .cdrgam_cli_controller_call(endpoint, message, retries=2L, timeout=30),
                 error=function(error) error
             )
             if (!inherits(response, 'error')) return(response)

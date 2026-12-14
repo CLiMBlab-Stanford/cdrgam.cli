@@ -347,3 +347,22 @@ if (.Platform$OS.type != 'windows') local({
         result$stderr == 'err\n', !isTRUE(result$timeout))
     stopifnot(is.null(run(tempfile(), timeout=1000, cleanup_tree=TRUE)))
 })
+
+# A claim from a worker that still holds an item repeats its assignment,
+# unless the item has ended or the scheduler has no record of it.
+local({
+    repeated <- internal('.cdrgam_cli_repeated_assignment')
+    assignment <- list(action='run', work_key='a', request_file='r', attempt='p')
+    worker <- list(current_work_key='a', assignment=assignment)
+    incomplete <- function(key) FALSE
+    stopifnot(
+        identical(repeated(worker, character(), incomplete), assignment),
+        is.null(repeated(worker, 'a', incomplete)),
+        is.null(repeated(worker, character(), function(key) TRUE)),
+        is.null(repeated(list(current_work_key=NULL, assignment=assignment),
+            character(), incomplete)),
+        is.null(repeated(list(current_work_key='a'), character(), incomplete)),
+        is.null(repeated(list(current_work_key='b', assignment=assignment),
+            character(), incomplete))
+    )
+})

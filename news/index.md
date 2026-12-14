@@ -1,5 +1,19 @@
 # Changelog
 
+## cdrgam.cli 0.6.2
+
+- A worker whose claim reply is lost gets the same assignment when it
+  claims again. Before, each retry claimed another item, and the earlier
+  items showed as running with no worker until another worker claimed
+  them. This happened when many workers claimed at once, for example
+  when a new root scheduler started with workers waiting: the scheduler
+  handles claims one at a time, and workers stopped waiting for a reply
+  after 5 seconds. Workers now wait 30 seconds.
+
+- The root scheduler checks each work item on disk only until it finds
+  it complete, so a claim no longer reads every artifact’s manifest. On
+  a project with 192 work items this took about 1.6 seconds per claim.
+
 ## cdrgam.cli 0.6.1
 
 - The root scheduler no longer grows in memory while workers run. It

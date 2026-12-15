@@ -1,5 +1,14 @@
 # Changelog
 
+## cdrgam.cli 0.6.3
+
+- A fit whose optimizer checkpoint the core rejects as written for a
+  different model removes it and fits from the beginning. Before, the
+  attempt failed. This happened when a nonconverged fit was run again
+  after a core release, or on a node that chose a different number of
+  gradient workers. It requires cdrgam 0.6.2, which raises a classed
+  error for a mismatched checkpoint.
+
 ## cdrgam.cli 0.6.2
 
 - A worker whose claim reply is lost gets the same assignment when it

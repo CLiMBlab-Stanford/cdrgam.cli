@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">cdrgam.cli</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,6 +32,10 @@
       <small>Source: <a href="https://github.com/CLiMBlab-Stanford/cdrgam.cli/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.6.3" id="cdrgamcli-063">cdrgam.cli 0.6.3<a class="anchor" aria-label="anchor" href="#cdrgamcli-063"></a></h2>
+<ul><li>A fit whose optimizer checkpoint the core rejects as written for a different model removes it and fits from the beginning. Before, the attempt failed. This happened when a nonconverged fit was run again after a core release, or on a node that chose a different number of gradient workers. It requires cdrgam 0.6.2, which raises a classed error for a mismatched checkpoint.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.6.2" id="cdrgamcli-062">cdrgam.cli 0.6.2<a class="anchor" aria-label="anchor" href="#cdrgamcli-062"></a></h2>
 <ul><li><p>A worker whose claim reply is lost gets the same assignment when it claims again. Before, each retry claimed another item, and the earlier items showed as running with no worker until another worker claimed them. This happened when many workers claimed at once, for example when a new root scheduler started with workers waiting: the scheduler handles claims one at a time, and workers stopped waiting for a reply after 5 seconds. Workers now wait 30 seconds.</p></li>

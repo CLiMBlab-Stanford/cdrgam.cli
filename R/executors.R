@@ -37,7 +37,7 @@
         sparse_control <- fit_control[['sparse_control', exact=TRUE]]
         if (!is.null(sparse_control)) arguments$sparse_control <- sparse_control
     }
-    fit <- .cdrgam_cli_core_fit(arguments)
+    fit <- .cdrgam_cli_fit_with_checkpoint(arguments)
     saveRDS(fit, file.path(stage, 'fit.rds'), version=3)
     report <- .cdrgam_cli_core_fit_report(fit, design)
     writeLines(
@@ -571,4 +571,24 @@
     output <- do.call(rbind, metrics)
     utils::write.csv(output, file.path(stage, 'metrics.csv'), row.names=FALSE)
     list(rows=nrow(output), methods=item$definition$methods)
+}
+
+# A saved optimizer state only speeds a fit up. When the core rejects it as
+# written for a different model, for example one fitted by an earlier core
+# release, it is removed and the fit starts from the beginning instead of
+# failing.
+.cdrgam_cli_fit_with_checkpoint <- function(arguments, fit=.cdrgam_cli_core_fit) {
+    tryCatch(
+        fit(arguments),
+        cdrgam_checkpoint_mismatch=function(condition) {
+            if (is.null(arguments$checkpoint)) stop(condition)
+            message(
+                'Optimizer checkpoint does not match this model (',
+                paste(condition$fields, collapse=', '),
+                '); fitting from the beginning'
+            )
+            unlink(arguments$checkpoint)
+            fit(arguments)
+        }
+    )
 }

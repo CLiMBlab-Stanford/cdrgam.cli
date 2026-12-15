@@ -366,3 +366,27 @@ local({
             character(), incomplete))
     )
 })
+
+# A fit whose checkpoint the core rejects as written for another model
+# removes it and fits from the beginning; other errors still fail.
+local({
+    with_checkpoint <- internal('.cdrgam_cli_fit_with_checkpoint')
+    checkpoint <- tempfile(fileext='.rds')
+    mismatch <- structure(class=c('cdrgam_checkpoint_mismatch', 'error',
+        'condition'), list(message='stale', call=NULL, fields='optimizer'))
+    calls <- 0L
+    fake <- function(arguments) {
+        calls <<- calls + 1L
+        if (file.exists(arguments$checkpoint)) stop(mismatch)
+        'fitted'
+    }
+    writeLines('old', checkpoint)
+    result <- suppressMessages(with_checkpoint(list(checkpoint=checkpoint), fake))
+    stopifnot(identical(result, 'fitted'), calls == 2L, !file.exists(checkpoint))
+    failure <- tryCatch(with_checkpoint(list(checkpoint=checkpoint),
+        function(arguments) stop('other')), error=conditionMessage)
+    stopifnot(identical(failure, 'other'))
+    failure <- tryCatch(with_checkpoint(list(), function(arguments) stop(mismatch)),
+        cdrgam_checkpoint_mismatch=function(condition) 'raised')
+    stopifnot(identical(failure, 'raised'))
+})

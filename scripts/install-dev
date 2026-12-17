@@ -42,8 +42,8 @@ mkdir -p "$source_stage/core/src" "$source_stage/cli"
 cp -R "$core_source/DESCRIPTION" "$core_source/LICENSE" \
     "$core_source/NAMESPACE" "$core_source/R" "$core_source/man" \
     "$source_stage/core/"
-cp -R "$core_source/src/Makevars" "$core_source/src/init.c" \
-    "$core_source/src/schur.c" "$source_stage/core/src/"
+cp -R "$core_source/src/Makevars" "$core_source"/src/*.c \
+    "$source_stage/core/src/"
 cp -R "$source_root/DESCRIPTION" "$source_root/LICENSE" \
     "$source_root/NAMESPACE" "$source_root/R" "$source_root/exec" \
     "$source_root/inst" "$source_root/man" "$source_stage/cli/"

@@ -1,5 +1,11 @@
 # Changelog
 
+## cdrgam.cli 0.6.4
+
+- `scripts/install-dev` copies every C source file of the core package.
+  Before, it copied a fixed list, so installing cdrgam 0.6.4, which adds
+  `src/cholmod.c`, failed with an undefined symbol.
+
 ## cdrgam.cli 0.6.3
 
 - A fit whose optimizer checkpoint the core rejects as written for a
